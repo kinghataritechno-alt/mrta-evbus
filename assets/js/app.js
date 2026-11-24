@@ -977,7 +977,7 @@ function attachSheet(r) {
     <p class="sm num" id="cChk" style="margin:0"></p><p class="err" id="aErr" hidden></p><button class="btn pri block" id="aSave">บันทึกใบเสร็จ</button></div>`;
   s.hidden = false; $("shX").onclick = () => (s.hidden = true);
   const pick = async (e) => { const f = e.target.files[0]; if (!f) return; isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
-    if (isPdf) { if (f.size > 10 * 1024 * 1024) { toast("ไฟล์ PDF ใหญ่เกิน 10 MB"); return; } blob = f; } else { blob = await shrink(f, 1600, 0.8); if (!blob) { if (!isHeic(f)) toast("เปิดรูปนี้ไม่ได้ ลองถ่ายภาพใหม่"); return; } }
+    if (isPdf) { if (f.size > 10 * 1024 * 1024) { toast("ไฟล์ PDF ใหญ่เกิน 10 MB"); return; } blob = f; } else { blob = await shrink(f, 2600, 0.9); if (!blob) { if (!isHeic(f)) toast("เปิดรูปนี้ไม่ได้ ลองถ่ายภาพใหม่"); return; } }
     $("aPrev").innerHTML = isPdf ? `<div class="card sm">📄 <b>${esc(f.name)}</b> · ${(f.size / 1024).toFixed(0)} KB</div>` : `<img src="${URL.createObjectURL(blob)}" alt="ใบเสร็จ" style="max-width:100%;max-height:260px;display:block;border-radius:10px">`;
     if (window.ocrFill) window.ocrFill(blob, isPdf, v, "ocrNote", s, { date: r.receipt_date, start: r.started_at, end: r.ended_at }); };
   $("aRc").onchange = pick; $("aRf").onchange = pick;
@@ -1036,7 +1036,7 @@ async function chargeEdit(r, after) {
     ["cA", "cB"].forEach((id) => (g(id).oninput = (e) => (e.target.value = e.target.value.replace(/\D/g, ""))));
     ["cK", "cSub", "cVat", "cTot"].forEach((id) => (g(id).oninput = (e) => { e.target.value = e.target.value.replace(/[^\d.]/g, ""); chkCharge(s); }));
     const pick = async (e) => { const f = e.target.files[0]; if (!f) return; isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
-      if (isPdf) { if (f.size > 10 * 1024 * 1024) { toast("ไฟล์ PDF ใหญ่เกิน 10 MB"); return; } blob = f; } else { blob = await shrink(f, 1600, 0.8); if (!blob) { if (!isHeic(f)) toast("เปิดรูปนี้ไม่ได้ ลองถ่ายภาพใหม่"); return; } }
+      if (isPdf) { if (f.size > 10 * 1024 * 1024) { toast("ไฟล์ PDF ใหญ่เกิน 10 MB"); return; } blob = f; } else { blob = await shrink(f, 2600, 0.9); if (!blob) { if (!isHeic(f)) toast("เปิดรูปนี้ไม่ได้ ลองถ่ายภาพใหม่"); return; } }
       g("ePrev").innerHTML = isPdf ? `<div class="card sm">📄 ไฟล์ใหม่ <b>${esc(f.name)}</b></div>` : `<img src="${URL.createObjectURL(blob)}" alt="ใบเสร็จใหม่" style="max-width:100%;max-height:240px;display:block;border-radius:10px">`;
       if (window.ocrFill) window.ocrFill(blob, isPdf, v, "ocrNote", s, { date: r.receipt_date, start: r.started_at, end: r.ended_at }); };
     g("eRc").onchange = pick; g("eRf").onchange = pick;
@@ -1150,7 +1150,7 @@ function drawCharge(vs, recent) {
     const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
     let blob = null;
     if (isPdf) { if (f.size > 10 * 1024 * 1024) { toast("ไฟล์ PDF ใหญ่เกิน 10 MB"); return; } blob = f; }
-    else { blob = await shrink(f, 1600, 0.8); if (!blob) { if (!isHeic(f)) toast("เปิดรูปนี้ไม่ได้ ลองถ่ายภาพใหม่ หรือเลือกรูปแบบ JPG/PNG"); return; } }
+    else { blob = await shrink(f, 2600, 0.9); if (!blob) { if (!isHeic(f)) toast("เปิดรูปนี้ไม่ได้ ลองถ่ายภาพใหม่ หรือเลือกรูปแบบ JPG/PNG"); return; } }
     if (CH.url) URL.revokeObjectURL(CH.url);
     CH.blob = blob; CH.pdf = isPdf; CH.name = f.name; CH.url = URL.createObjectURL(blob);
     const keep = readCharge(); drawCharge(vs, recent); writeCharge(keep);
@@ -1450,7 +1450,7 @@ async function chargePdf(R, a, b, label, vc) {
     // attachment pages carry no report header and are not counted in the report's page numbers
     const pages = [summary(1, of, chunks.length === 0)].concat(chunks.map((c, i) => `${head(i + 2, of)}<h2>รายการชาร์จและใบเสร็จ ${i ? "(ต่อ)" : ""}</h2><table class="dst">${lhead}<tbody>${c.join("")}${i === chunks.length - 1 ? `<tr><td colspan="7"><b>รวม ${R.length} รายการ</b></td><td class="r"><b>${fmt(K, 2)}</b></td><td class="r"><b>${fmt(T)}</b></td></tr>` : ""}</tbody></table>${i === chunks.length - 1 ? dSign(chargeSigners()) : ""}${foot(i + 2, of)}`))
       .map((html) => ({ html, land: false }))
-      .concat(rcPages.map((pg, i) => ({ html: pg.fn(head(chunks.length + 2 + i, of), foot(chunks.length + 2 + i, of)), land: true, rc: true })));
+      .concat(rcPages.map((pg, i) => ({ html: pg.img ? "" : pg.fn(), img: pg.img, land: true, rc: true })));
     const W = 794, H = 1123, fname = vc ? `MRTA_payment_voucher_${a}_${b}.pdf` : `MRTA_charging_${a}_${b}.pdf`;
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     // voucher (landscape, accounting form AC-FM-007) first, then the report pages (portrait) unless "voucher only"
@@ -1463,6 +1463,8 @@ async function chargePdf(R, a, b, label, vc) {
     parts.forEach((pt, i) => {
       const w = pt.land ? 1123 : W, h = pt.land ? 794 : H, ori = pt.land ? "landscape" : "portrait";
       const opt = { margin: 0, image: { type: "jpeg", quality: pt.rc ? 0.85 : 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: Math.max(w, window.innerWidth), scrollX: 0, scrollY: 0 }, jsPDF: { unit: "px", format: [w, h], orientation: ori, hotfixes: ["px_scaling"] }, pagebreak: { mode: [] } };
+      if (pt.img && wk) { // receipt photo: placed directly, no re-rendering through a screenshot (accounting found re-rendered receipts blurry)
+        const g = pt.img; wk = wk.get("pdf").then((pdf) => { pdf.addPage([w, h], ori); pdf.addImage(g.url, "JPEG", g.x, g.y, g.w, g.h, undefined, "NONE"); }); return; }
       wk = i === 0 ? html2pdf().set(opt).from(els[i]).toPdf() : wk.set(opt).get("pdf").then((pdf) => pdf.addPage([w, h], ori)).from(els[i]).toContainer().toCanvas().toPdf();
     });
     const blob = await wk.outputPdf("blob");
@@ -1477,7 +1479,7 @@ async function receiptImgs(R, step) {
   if (!L.length || !window.receiptImage) return { list: out, miss, fail: 0 };
   const { data } = await sb.storage.from(CFG.bucket).createSignedUrls(L.map((r) => r.receipt_path), 600).catch(() => ({ data: [] }));
   const url = {}; (data || []).forEach((x) => { if (x && x.signedUrl && x.path) url[x.path] = x.signedUrl; });
-  const px = 1800; let done = 0, fail = 0;
+  const px = 2600; let done = 0, fail = 0;
   const one = async (r) => {
     try { const u = url[r.receipt_path]; if (!u) throw 0; const res = await fetch(u); if (!res.ok) throw 0; const b = await res.blob();
       const im = await window.receiptImage(b, /\.pdf$/i.test(r.receipt_path) || b.type === "application/pdf", px); out.push({ r, ...im }); }
@@ -1494,7 +1496,8 @@ function rcLayout(list, miss, who) {
   const PW = 1123, PH = 794, PAD = 28, cw = PW - PAD * 2, ch = PH - PAD * 2;
   return list.map((x) => {
     const k = Math.min(cw / x.w, ch / x.h), iw = Math.floor(x.w * k), ih = Math.floor(x.h * k);
-    return { land: true, fn: () => `<div style="position:absolute;left:${PAD}px;top:${PAD}px;width:${cw}px;height:${ch}px;display:flex;align-items:center;justify-content:center">${x.url ? `<img src="${x.url}" style="width:${iw}px;height:${ih}px;display:block">` : `<span style="font-size:14px;color:#c92a2a">เปิดไฟล์ใบเสร็จไม่ได้ · ${esc(x.r.receipt_no || "")}</span>`}</div>` };
+    // the image itself goes into the PDF at full resolution (sharp print); html only when the file could not be opened
+    return { land: true, img: x.url ? { url: x.url, x: PAD + (cw - iw) / 2, y: PAD + (ch - ih) / 2, w: iw, h: ih } : null, fn: () => `<div style="position:absolute;left:${PAD}px;top:${PAD}px;width:${cw}px;height:${ch}px;display:flex;align-items:center;justify-content:center">${x.url ? `<img src="${x.url}" style="width:${iw}px;height:${ih}px;display:block">` : `<span style="font-size:14px;color:#c92a2a">เปิดไฟล์ใบเสร็จไม่ได้ · ${esc(x.r.receipt_no || "")}</span>`}</div>` };
   });
 }
 /* ---------- ใบสำคัญจ่าย (AC-FM-007) — cover sheet for the petty-cash (เงินทดรองจ่าย) claim of charging costs ----------

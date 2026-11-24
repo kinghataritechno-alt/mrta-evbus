@@ -81,7 +81,7 @@
   window.receiptImage = async function (blob, isPdf, maxPx) {
     let src;
     if (isPdf) { await load(PDFJS); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFW;
-      const doc = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise, pg = await doc.getPage(1), vp = pg.getViewport({ scale: 2 });
+      const doc = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise, pg = await doc.getPage(1), vp = pg.getViewport({ scale: 3.5 });
       src = document.createElement("canvas"); src.width = vp.width; src.height = vp.height; await pg.render({ canvasContext: src.getContext("2d"), viewport: vp }).promise; }
     else src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("img")); i.src = URL.createObjectURL(blob); });
     const w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height;
@@ -112,7 +112,7 @@
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
     x.translate(c.width / 2, c.height / 2); x.rotate((rot * Math.PI) / 180); x.drawImage(src, cx, cy, cw, ch, -dw / 2, -dh / 2, dw, dh);
     if (src.src) URL.revokeObjectURL(src.src);
-    return { url: c.toDataURL("image/jpeg", 0.88), w: c.width, h: c.height };
+    return { url: c.toDataURL("image/jpeg", 0.93), w: c.width, h: c.height };
   };
   window.readReceipt = (blob, isPdf, step) => (isPdf ? pdfText(blob, step) : ocr(blob, step));
 
