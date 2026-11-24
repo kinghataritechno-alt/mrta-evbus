@@ -78,6 +78,24 @@
     return ocr(c, step);
   }
   /* receipt file → JPEG data URL no larger than maxPx on the long side (for the PDF report's receipt pages) · PDF = page 1 */
+  /* make a receipt print like a scan (accounting, 24 พ.ย. 2569): paper → white, print → darker, then sharpen text edges.
+     Only the copy placed in the PDF changes; the stored file stays as it was. */
+  function printClean(ctx, W, H) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const im = ctx.getImageData(0, 0, W, H), d = im.data, n = W * H, hist = new Uint32Array(256);
+    for (let i = 0; i < d.length; i += 4) hist[(d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8]++;
+    const pct = (p) => { let a = 0; const t = n * p; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= t) return v; } return 255; };
+    const bp = Math.min(pct(0.01), 90), wp = Math.max(pct(0.5) - 6, bp + 60); // paper = the median tone (receipts are mostly paper)
+    const lut = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) lut[v] = Math.round(Math.pow(Math.min(1, Math.max(0, (v - bp) / (wp - bp))), 1.15) * 255);
+    for (let i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }
+    // unsharp mask, radius 1 (3×3 box blur), amount 0.7
+    const src = new Uint8ClampedArray(d), A = 0.7;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const o = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) { const k = o + c, r = W * 4;
+        const blur = (src[k - r - 4] + src[k - r] + src[k - r + 4] + src[k - 4] + src[k] + src[k + 4] + src[k + r - 4] + src[k + r] + src[k + r + 4]) / 9;
+        d[k] = src[k] + A * (src[k] - blur); } }
+    ctx.putImageData(im, 0, 0);
+  }
   window.receiptImage = async function (blob, isPdf, maxPx) {
     let src;
     if (isPdf) { await load(PDFJS); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFW;
@@ -92,8 +110,8 @@
     for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) { const k = (yy * sw + xx) * 4, r = px[k], g = px[k + 1], b = px[k + 2];
       if ((r + g + b) / 3 < 160) { ink[yy * sw + xx] = 1; col[xx]++; row[yy]++; }
       if (r > 170 && g > 70 && g < 190 && b < 130 && r - b > 80) { ox += xx; oy += yy; on++; } }
-    // paper area = columns/rows that hold some ink but are not scanner edges or shadows (> 60 % ink)
-    const span = (a, n) => { let lo = -1, hi = -1; for (let q = 0; q < a.length; q++) { const f = a[q] / n; if (f > 0.004 && f < 0.6) { if (lo < 0) lo = q; hi = q; } } return [lo, hi]; };
+    // paper area = columns/rows that hold some ink but are not scanner edges, shadows or a phone viewer's dark bars (> 45 % ink)
+    const span = (a, n) => { let lo = -1, hi = -1; for (let q = 0; q < a.length; q++) { const f = a[q] / n; if (f > 0.004 && f < 0.45) { if (lo < 0) lo = q; hi = q; } } return [lo, hi]; };
     const [x0, x1] = span(col, sh), [y0, y1] = span(row, sw);
     let cx = 0, cy = 0, cw = w0, ch = h0;
     if (x1 > x0 && y1 > y0) { const m = 6; cx = Math.max(0, (x0 - m) / ss); cy = Math.max(0, (y0 - m) / ss); cw = Math.min(w0, (x1 + m) / ss) - cx; ch = Math.min(h0, (y1 + m) / ss) - cy; }
@@ -112,6 +130,7 @@
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
     x.translate(c.width / 2, c.height / 2); x.rotate((rot * Math.PI) / 180); x.drawImage(src, cx, cy, cw, ch, -dw / 2, -dh / 2, dw, dh);
     if (src.src) URL.revokeObjectURL(src.src);
+    try { printClean(x, c.width, c.height); } catch (e) { /* keep the plain image */ }
     return { url: c.toDataURL("image/jpeg", 0.93), w: c.width, h: c.height };
   };
   window.readReceipt = (blob, isPdf, step) => (isPdf ? pdfText(blob, step) : ocr(blob, step));
