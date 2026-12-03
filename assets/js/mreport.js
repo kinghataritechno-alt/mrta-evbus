@@ -204,6 +204,97 @@
     return pages;
   }
 
+
+  /* ---------- dashboard page before each data page (manager 4 ธ.ค. 2569) ---------- */
+  const DCSS = `<style>
+    .db{font-family:"IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
+    .db .hd .k{font-size:11px;letter-spacing:3px;color:#f07c1f;font-weight:700}.db .hd h2{font-size:21px;color:#4a2c8c;margin:2px 0 2px;font-weight:700;line-height:1.35}.db .hd p{margin:0 0 14px;color:#6b6880;font-size:12px}
+    .db .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+    .db .kt{background:#f7f5fc;border-radius:10px;padding:10px 12px;border-top:3px solid #4a2c8c}.db .kt.o{border-top-color:#f07c1f}
+    .db .kt span{display:block;font-size:11px;color:#6b6880;line-height:1.35}.db .kt b{display:block;font-size:26px;color:#1d1b2e;font-weight:700;line-height:1.25}.db .kt small{font-size:10.5px;color:#6b6880}
+    .db .pn{border:1px solid #e3def0;border-radius:10px;padding:12px 14px 10px;margin-bottom:14px}.db .pn h4{margin:0 0 8px;font-size:13px;color:#4a2c8c}
+    .db .lg{font-size:10px;color:#6b6880;margin-top:4px}.db .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+    .db .cc{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid #cfc8e3;position:relative}
+    .db .cc .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+    .db .cc .c i{display:block;width:78%;background:#4a2c8c;border-radius:2px 2px 0 0}.db .cc .c i.h{background:#f07c1f}.db .cc .c i.z{background:#b9a7e6}
+    .db .cc .c em{font-style:normal;font-size:8.5px;color:#4b4760;margin-bottom:1px}
+    .db .cx{display:flex;gap:2px}.db .cx span{flex:1;text-align:center;font-size:8.5px;color:#6b6880;padding-top:2px}
+    .db .hb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11.5px}.db .hb .l{width:190px;flex-shrink:0;color:#1d1b2e;line-height:1.3}.db .hb .t{flex:1;background:#f1eef8;border-radius:4px;height:16px;position:relative}
+    .db .hb .t i{display:block;height:100%;border-radius:4px;background:#4a2c8c}.db .hb .t i.o{background:#f07c1f}.db .hb .v{width:86px;text-align:right;font-weight:600;color:#4a2c8c}
+    .db .sb{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:4px 0 2px}.db .sb div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden}
+    .db .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.db .two .hb .l{width:118px}.db .two .hb .v{width:78px}.db .kt b.s{font-size:16px;line-height:1.35;padding-top:4px}.db .note{font-size:10.5px;color:#6b6880;margin-top:6px}
+  </style>`;
+  const nv = (x) => (typeof x === "number" ? x : 0), f0 = (v) => (v || 0).toLocaleString("th-TH"), f1 = (v) => (Math.round(v * 10) / 10).toLocaleString("th-TH");
+  const colOf = (pg, j) => pg.rows.map((r) => nv(r[j] && r[j].v));
+  const PAL = ["#4a2c8c", "#f07c1f", "#8a6fd1", "#2f9e8f", "#c04f7a", "#6b6880"];
+  function kpis(list) { return `<div class="kp">${list.map(([l, v, sub, o]) => `<div class="kt${o ? " o" : ""}"><span>${l}</span><b${/^[\d,.]+$/.test(String(v)) || String(v).length <= 9 ? "" : ' class="s"'}>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`).join("")}</div>`; }
+  function cols(vals, labels, hol, h = 170) {
+    const mx = Math.max(1, ...vals), top = vals.indexOf(Math.max(...vals));
+    return `<div class="cc" style="height:${h}px">${vals.map((v, i) => `<div class="c">${i === top && v ? `<em>${f0(v)}</em>` : ""}<i class="${hol && hol[i] ? "h" : v ? "" : "z"}" style="height:${v ? Math.max(2, (v / mx) * (h - 16)) : 1}px"></i></div>`).join("")}</div><div class="cx">${labels.map((l) => `<span>${l}</span>`).join("")}</div>`;
+  }
+  function hbars(items, o) { const mx = Math.max(1, ...items.map((x) => x[1])), tot = items.reduce((t, x) => t + x[1], 0);
+    return items.map(([l, v]) => `<div class="hb"><span class="l">${esc(l)}</span><span class="t"><i class="${o ? "o" : ""}" style="width:${(v / mx) * 100}%"></i></span><span class="v">${f0(v)}${tot ? ` · ${f1((v / tot) * 100)}%` : ""}</span></div>`).join(""); }
+  function share(items) { const tot = items.reduce((t, x) => t + x[1], 0) || 1;
+    return `<div class="sb">${items.map(([l, v], i) => (v ? `<div style="width:${(v / tot) * 100}%;background:${PAL[i % PAL.length]}">${(v / tot) * 100 > 9 ? `${esc(l)} ${f1((v / tot) * 100)}%` : ""}</div>` : "")).join("")}</div><div class="lg">${items.map(([l, v], i) => `<i style="background:${PAL[i % PAL.length]}"></i>${esc(l)} ${f0(v)}`).join("")}</div>`; }
+  const legDays = `<div class="lg"><i style="background:#4a2c8c"></i>วันทำงาน<i style="background:#f07c1f"></i>วันหยุด/วันหยุดพิเศษ<i style="background:#b9a7e6"></i>ไม่มีผู้โดยสาร/ไม่วิ่ง</div>`;
+
+  function dashboard(pg, R, no) {
+    const days = R.days, dn = days.map((d) => dObj(d).getDate()), hol = days.map((d) => dObj(d).getDay() % 6 === 0 || !!(typeof HOLIDAYS !== "undefined" && HOLIDAYS[d]));
+    const avg = (arr, sel) => { const xs = arr.filter((_, i) => sel(i)); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0; };
+    const bestDay = (arr) => { const m = Math.max(...arr), i = arr.indexOf(m); return m ? `${dn[i]} ${MONTH[dObj(days[i]).getMonth()].slice(0, 3)}. · ${f0(m)} คน` : "–"; };
+    const head = (sub) => `<div class="hd"><div class="k">DASHBOARD</div><h2>${esc(no)} ${esc(sub)}</h2><p>สรุปภาพรวมของข้อมูลในหน้าถัดไป · ${esc(R.label)} · ผู้โดยสารนับเฉพาะคนขึ้นรถ</p></div>`;
+    let b = "";
+    if (pg.key === "bus") {
+      const T = colOf(pg, 7), cars = [3, 4, 5, 6].map((j) => [pg.cols[j][0], colOf(pg, j).reduce((a, c) => a + c, 0)]).filter((x) => x[1]);
+      const tot = T.reduce((a, c) => a + c, 0);
+      b = head("สรุปผู้ใช้บริการ แยกรายคัน") + kpis([["ผู้ใช้บริการทั้งเดือน", f0(tot), "คน"], ["เฉลี่ยต่อวัน", f0(Math.round(tot / days.length)), `${days.length} วัน`], ["เฉลี่ยวันทำงาน", f0(Math.round(avg(T, (i) => !hol[i]))), "คน/วัน"], ["วันที่มากที่สุด", bestDay(T).split(" · ")[0], bestDay(T).split(" · ")[1] || "", 1]])
+        + `<div class="pn"><h4>ผู้ใช้บริการรายวัน (ทุกคัน)</h4>${cols(T, dn, hol)}${legDays}</div><div class="two"><div class="pn"><h4>สัดส่วนตามรถ</h4>${share(cars)}</div><div class="pn"><h4>ผู้ใช้บริการรายคัน</h4>${hbars(cars)}</div></div>`;
+    } else if (pg.key === "stop") {
+      const A = colOf(pg, 4).reduce((a, c) => a + c, 0), B = colOf(pg, 8).reduce((a, c) => a + c, 0);
+      const st = (j0, j1, pre) => Array.from({ length: j1 - j0 + 1 }, (_, k) => [`${pre}${pg.cols[j0 + k][0]}`, colOf(pg, j0 + k).reduce((a, c) => a + c, 0)]);
+      const sa = st(1, 3, ""), sbb = st(5, 7, ""), all = [...sa, ...sbb].sort((x, y) => y[1] - x[1]);
+      b = head("สรุปผู้ใช้บริการ แยกตามจุดจอด") + kpis([["ผู้ใช้บริการทั้งเดือน", f0(A + B), "คน"], ["ศูนย์วัฒนธรรม → รฟม.", f0(A), `${f1(((A) / (A + B || 1)) * 100)}%`], ["รฟม. → ศูนย์วัฒนธรรม", f0(B), `${f1((B / (A + B || 1)) * 100)}%`, 1], ["จุดที่ขึ้นมากที่สุด", esc(all[0] ? all[0][0] : "–"), all[0] ? `${f0(all[0][1])} คน` : ""]])
+        + `<div class="pn"><h4>สัดส่วนตามทิศทาง</h4>${share([["ศูนย์วัฒนธรรม → รฟม.", A], ["รฟม. → ศูนย์วัฒนธรรม", B]])}</div>
+        <div class="two"><div class="pn"><h4>ทิศทาง ศูนย์วัฒนธรรม → รฟม.</h4>${hbars(sa)}</div><div class="pn"><h4>ทิศทาง รฟม. → ศูนย์วัฒนธรรม</h4>${hbars(sbb, 1)}</div></div>
+        <div class="pn"><h4>ผู้ใช้บริการรายวัน (รวมสองทิศทาง)</h4>${cols(colOf(pg, 9), dn, hol, 150)}${legDays}</div>`;
+    } else if (pg.key === "band") {
+      const bs = [1, 2, 3].map((j) => [pg.cols[j][0], colOf(pg, j).reduce((a, c) => a + c, 0)]), tot = bs.reduce((a, x) => a + x[1], 0), pk = bs[0][1] + bs[1][1];
+      b = head("สรุปผู้ใช้บริการ แยกตามช่วงเวลา") + kpis([["ผู้ใช้บริการทั้งเดือน", f0(tot), "คน"], ["ช่วงเร่งด่วน (เช้า+เย็น)", f0(pk), `${f1((pk / (tot || 1)) * 100)}%`, 1], ["เร่งด่วนเช้า", f0(bs[0][1]), "คน"], ["เร่งด่วนเย็น", f0(bs[1][1]), "คน"]])
+        + `<div class="pn"><h4>สัดส่วนตามช่วงเวลา</h4>${share(bs.map(([l, v]) => [l.replace(/\s*\(.*\)/, ""), v]))}</div><div class="pn"><h4>ผู้ใช้บริการตามช่วงเวลา</h4>${hbars(bs)}</div>
+        <div class="pn"><h4>ผู้ใช้บริการรายวัน</h4>${cols(colOf(pg, 4), dn, hol, 150)}${legDays}</div>`;
+    } else if (pg.key === "time") {
+      const t = pg.rows.map((r) => r[0].v), T = colOf(pg, 5), tot = T.reduce((a, c) => a + c, 0), mx = Math.max(...T), mn = Math.min(...T.filter((x) => x > 0));
+      b = head("สรุปผู้ใช้บริการ แยกตามเวลารอบรถ") + kpis([["จำนวนรอบเวลาออก", f0(t.length), "เวลา"], ["ผู้ใช้บริการทั้งเดือน", f0(tot), "คน"], ["รอบที่คนขึ้นมากที่สุด", t[T.indexOf(mx)] || "–", `${f0(mx)} คน`, 1], ["รอบที่คนขึ้นน้อยที่สุด", t[T.indexOf(mn)] || "–", `${f0(mn)} คน`]])
+        + `<div class="pn"><h4>ผู้ใช้บริการตามเวลาออก (รวมทุกคัน ทั้งเดือน)</h4>${cols(T, t, null, 230)}</div>
+        <div class="pn"><h4>ผู้ใช้บริการรายคัน</h4>${hbars([1, 2, 3, 4].map((j) => [pg.cols[j][0], colOf(pg, j).reduce((a, c) => a + c, 0)]).filter((x) => x[1]))}</div>`;
+    } else if (/^STC-0\d$/.test(pg.key)) {
+      const T = colOf(pg, 5), Tr = colOf(pg, 6), tot = T.reduce((a, c) => a + c, 0), trips = Tr.reduce((a, c) => a + c, 0), runD = T.filter((_, i) => Tr[i] > 0).length;
+      const st = [1, 2, 3, 4].map((j) => [pg.cols[j][0], colOf(pg, j).reduce((a, c) => a + c, 0)]);
+      b = head(`สรุปผู้ใช้บริการ ${pg.key}`) + kpis([["ผู้ใช้บริการทั้งเดือน", f0(tot), "คน"], ["จำนวนเที่ยวทั้งเดือน", f0(trips), `${runD} วันที่วิ่ง`], ["เฉลี่ยต่อเที่ยว", f1(trips ? tot / trips : 0), "คน/เที่ยว", 1], ["เฉลี่ยต่อวันที่วิ่ง", f0(Math.round(runD ? tot / runD : 0)), "คน/วัน"]])
+        + `<div class="pn"><h4>ผู้ใช้บริการรายวัน · ${esc(pg.key)}</h4>${cols(T, dn, hol)}${legDays}</div><div class="two"><div class="pn"><h4>ผู้ใช้บริการตามจุดจอด</h4>${hbars(st)}</div><div class="pn"><h4>จำนวนเที่ยวรายวัน</h4>${cols(Tr, dn, hol, 110)}</div></div>`;
+    } else if (pg.key === "r2stop") {
+      const n = pg.cols.length, iA = pg.cols.findIndex((c, j) => j > 0 && c[0] === "จำนวนคนขึ้น"), iB = n - 2;
+      const A = colOf(pg, iA).reduce((a, c) => a + c, 0), B = colOf(pg, iB).reduce((a, c) => a + c, 0);
+      const st = (j0, j1) => Array.from({ length: j1 - j0 }, (_, k) => [pg.cols[j0 + k][0], colOf(pg, j0 + k).reduce((a, c) => a + c, 0)]);
+      const sa = st(1, iA), sbb = st(iA + 1, iB), all = [...sa, ...sbb].sort((x, y) => y[1] - x[1]);
+      b = head("เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช แยกจุดจอด") + kpis([["ผู้ใช้บริการทั้งเดือน", f0(A + B), "คน"], ["รอบที่ 1 (รฟม.สนญ. → MRT)", f0(A), `${f1((A / (A + B || 1)) * 100)}%`], ["วงรอบ MRT – ศิริราช", f0(B), `${f1((B / (A + B || 1)) * 100)}%`, 1], ["จุดที่ขึ้นมากที่สุด", esc(all[0] ? all[0][0] : "–"), all[0] ? `${f0(all[0][1])} คน` : ""]])
+        + `<div class="pn"><h4>สัดส่วนตามช่วงเส้นทาง</h4>${share([["รอบที่ 1", A], ["วงรอบ MRT – ศิริราช", B]])}</div><div class="two"><div class="pn"><h4>รอบที่ 1 · รฟม.สำนักงานใหญ่ → MRT อิสรภาพ</h4>${hbars(sa)}</div><div class="pn"><h4>วงรอบ MRT อิสรภาพ – รพ.ศิริราช</h4>${hbars(sbb, 1)}</div></div>`;
+    } else if (pg.key === "r2day") {
+      const n = pg.cols.length, T = colOf(pg, n - 3), Tr = colOf(pg, n - 2), tot = T.reduce((a, c) => a + c, 0), trips = Tr.reduce((a, c) => a + c, 0), runD = Tr.filter((x) => x > 0).length;
+      b = head("เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช รายวัน") + kpis([["ผู้ใช้บริการทั้งเดือน", f0(tot), "คน"], ["จำนวนเที่ยวทั้งเดือน", f0(trips), `${runD} วันที่วิ่ง`], ["เฉลี่ยต่อเที่ยว", f1(trips ? tot / trips : 0), "คน/เที่ยว", 1], ["วันที่มากที่สุด", bestDay(T).split(" · ")[0], bestDay(T).split(" · ")[1] || ""]])
+        + `<div class="pn"><h4>ผู้ใช้บริการรายวัน · STC-03</h4>${cols(T, dn, hol)}${legDays}</div><div class="pn"><h4>ผู้ใช้บริการตามจุดจอด (รวมทั้งเดือน)</h4>${hbars(Array.from({ length: n - 4 }, (_, k) => [pg.cols[k + 1][0], colOf(pg, k + 1).reduce((a, c) => a + c, 0)]).sort((x, y) => y[1] - x[1]))}</div>`;
+    } else if (pg.duty) {
+      const ppl = pg.people.map((p) => [p.name, p.row.filter((k) => k === "D").length]), D = pg.counts.D.reduce((a, c) => a + c, 0), X = pg.counts.X.reduce((a, c) => a + c, 0), Hh = pg.counts.H.reduce((a, c) => a + c, 0);
+      b = head("สรุปการปฏิบัติงานของพนักงาน") + kpis([["พนักงานขับรถ", f0(pg.people.length), "คน"], ["วันทำงานรวม", f0(D), "คน-วัน"], ["วันหยุดประจำสัปดาห์", f0(X), "คน-วัน", 1], ["วันหยุดนักขัตฤกษ์", f0(Hh), "คน-วัน"]])
+        + `<div class="pn"><h4>จำนวนวันทำงานรายคน</h4>${hbars(ppl)}</div><div class="pn"><h4>จำนวนพนักงานที่ปฏิบัติงานรายวัน</h4>${cols(pg.counts.D, dn, hol, 130)}${legDays}</div>`;
+    }
+    if (b && pg.sums && pg.sums.length >= 10) {
+      const dw = pg.sums.slice(3, 10).map(([l, v]) => [l.replace(/^เฉลี่ยวัน/, ""), nv(v[v.length - 1])]);
+      b += `<div class="pn"><h4>ผู้ใช้บริการเฉลี่ยต่อวัน ตามวันในสัปดาห์ (รวม)</h4>${cols(dw.map((x) => x[1]), dw.map((x) => x[0]), dw.map((x) => /เสาร์|อาทิตย์/.test(x[0])), 120)}</div>`;
+    }
+    return b ? DCSS + `<div class="db">${b}</div>` : "";
+  }
+
   async function makeBook(sel, btn) {
     if (!window.html2pdf) { toast("โหลดตัวสร้าง PDF ไม่ได้ ลองเปิดแอปใหม่"); return; }
     const txt = btn.textContent; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> กำลังรวบรวมข้อมูล…`;
@@ -215,6 +306,7 @@
       const paths = ["cover", "s11", "s21", "s23"].filter((k) => sel.has(k)).flatMap((k) => DATA[k].imgs.map((x) => x.p)), S = await signed(paths), U = {};
       await Promise.all(paths.map(async (p) => { if (S[p]) try { U[p] = await dataURL(S[p]); } catch (e) {} }));
       const L = mLabel(M), toc = [], items = [], stamp = X.stampOf(), FIG = { n: 0 };
+      const dashPage = (pg, no) => { const h = dashboard(pg, R, no); if (h) items.push({ html: `<div class="arh"><b>รายงานประจำเดือน ${esc(L)}</b><span>MRTA Shuttle Bus · โครงการ Feeder</span></div>${h}<div class="arf"><span>บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span class="pn">%%PG%%</span></div>`, pad: "80px 34px 70px", ar: true }); };
       // flowing sections (1.1, 2.1) before tables; (2.3, 2.4) after tables
       const flow = async (parts) => {
         const blocks = [];
@@ -233,13 +325,13 @@
       if (tsel.length) {
         if (!sel.has("s21")) toc.push({ t: "2. รายงานผลการดำเนินงาน", lvl: 1, idx: items.length });
         toc.push({ t: "2.2 รายงานสรุปปริมาณผู้ใช้บริการ", lvl: 2, idx: items.length });
-        tsel.forEach(([pg, i]) => { const t = `2.2.${i + 1} ${pg.title.replace(/^2\.2 /, "")}`; toc.push({ t: `2.2.${i + 1} ${T22[i]}`, lvl: 3, idx: items.length }); items.push({ html: X.pageHTML({ ...pg, title: t }, stamp), land: pg.land }); });
+        tsel.forEach(([pg, i]) => { const t = `2.2.${i + 1} ${pg.title.replace(/^2\.2 /, "")}`; toc.push({ t: `2.2.${i + 1} ${T22[i]}`, lvl: 3, idx: items.length }); dashPage(pg, `2.2.${i + 1}`); items.push({ html: X.pageHTML({ ...pg, title: t }, stamp), land: pg.land }); });
       }
       const after = [];
       if (sel.has("s23")) after.push(["s23", [[2, "2.3 รายงานด้านคุณภาพของรถที่ให้บริการ และอุปกรณ์", { t: "2.3 รายงานด้านคุณภาพของรถที่ให้บริการ และอุปกรณ์", lvl: 2 }]]]);
       if (sel.has("s24")) after.push(["s24", [[2, "2.4 ปัญหาอุปสรรค", { t: "2.4 ปัญหาอุปสรรค", lvl: 2 }]]]);
       if (after.length) await flow(after);
-      if (sel.has("s3") && duty) { toc.push({ t: "3. ตารางการปฏิบัติงานของพนักงาน", lvl: 1, idx: items.length }, { t: "4. เรื่องอื่นๆ (ข้อเสนอแนะ)", lvl: 1, idx: items.length }); items.push({ html: X.pageHTML(duty, stamp) }); }
+      if (sel.has("s3") && duty) { toc.push({ t: "3. ตารางการปฏิบัติงานของพนักงาน", lvl: 1, idx: items.length }, { t: "4. เรื่องอื่นๆ (ข้อเสนอแนะ)", lvl: 1, idx: items.length }); dashPage(duty, "3."); items.push({ html: X.pageHTML(duty, stamp) }); }
       // front matter, page numbers
       const front = [];
       if (sel.has("cover")) { const c = DATA.cover.imgs[0], ph = c && U[c.p];
