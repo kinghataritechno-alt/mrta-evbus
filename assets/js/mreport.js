@@ -208,7 +208,7 @@
 
     .tab{position:absolute;left:0;top:0;width:100px;height:58px;overflow:hidden}.tab i{position:absolute;left:-34px;top:0;width:118px;height:58px;background:#4a2c8c;transform:skewX(-20deg)}
     .tab span{position:absolute;left:28px;top:11px;font-size:25px;font-weight:700;color:#f07c1f;font-family:"Anuphan",sans-serif}
-    .rh{position:absolute;right:34px;top:22px;font-size:10px;color:#8a879b;letter-spacing:.5px;font-family:"Anuphan",sans-serif}
+    .rhd{position:absolute;right:34px;top:22px;font-size:10px;color:#8a879b;letter-spacing:.5px;font-family:"Anuphan",sans-serif}
     .fco{position:absolute;left:34px;bottom:22px;font-size:9.5px;color:#8a879b;font-family:"Anuphan",sans-serif}
     .cor{position:absolute;right:0;bottom:0;width:330px;height:120px;overflow:hidden}
     .cor .a{position:absolute;right:-60px;bottom:-70px;width:470px;height:100px;background:#4a2c8c;transform:rotate(-13deg);transform-origin:100% 100%}
@@ -249,6 +249,15 @@
     .cv5{position:absolute;inset:0;overflow:hidden;background:#13294b}.cv5 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .cv5 .mb{position:absolute;left:21px;top:398px;width:332px;height:62px;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);background:linear-gradient(100deg,#c99a3c 0%,#f3d77f 38%,#f7e3a0 52%,#e2bd5e 78%,#c4923a 100%);display:flex;align-items:center;justify-content:center}
     .cv5 .mb span{font-family:"Anuphan",sans-serif;font-weight:700;font-size:31px;color:#13294b;letter-spacing:.3px;padding-top:2px}
+    .cor.sm{width:240px;height:70px}.cor.sm .a{bottom:-82px}.cor.sm .b{bottom:10px;height:7px}.cor.sm img{height:30px;bottom:4px;right:12px}
+    .rpn .rp .lg{display:none}.rpn .rp .stamp{display:none}
+    .rpn .rp .tt{text-align:left;color:#4a2c8c;font-size:14px;font-weight:700;border-left:4px solid #f07c1f;padding-left:9px;margin:0 0 8px}
+    .rpn .rp table.mrt th,.rpn .rp table.duty th{background:#4a2c8c!important;color:#fff}.rpn .rp th.htot{background:#f07c1f!important;color:#4a2c8c}
+    .rpn .rp table.mrt td,.rpn .rp table.mrt th{border-color:#9aa6bd}.rpn .rp td.gry,.rpn .rp .gry{background:#e9edf4}.rpn .rp td.hd1{color:#4a2c8c}
+    .rpn .rp td.mband{background:#f07c1f;color:#4a2c8c}.rpn .rp tr.mtot td{background:#4a2c8c;color:#fff}
+    .rpn .rp td.hd{background:#f7edcc}.rpn .rp td.gr{background:#eef2f8}.rpn .rp td.nt{background:#eceff4}.rpn .rp td.mpk{background:#f7edcc}.rpn .rp td.mhi{background:#dfe6f2}
+    .rpn .rp table.mrt td[style]{background:#dfe6f2!important}.rpn .rp h2.rh{color:#4a2c8c;border-left:4px solid #f07c1f;padding-left:9px}
+    .rpn .rp .dutyh img{display:none}
     .tc{position:absolute;inset:0;display:flex}
     .tc .side{width:270px;background:#efe9fb;color:#4a2c8c;padding:60px 30px;position:relative}.tc .side .cap{width:60px;height:4px;background:#f07c1f;margin-bottom:16px}
     .tc .side h1{position:absolute;left:30px;bottom:110px;font-size:58px;margin:0;line-height:1.1;color:#4a2c8c;font-weight:700}.tc .side .en{position:absolute;left:32px;bottom:86px;font-size:12px;letter-spacing:6px;color:#f07c1f;font-weight:600}
@@ -390,10 +399,12 @@
       const paths = ["cover", "s11", "s21", "s23"].filter((k) => sel.has(k)).flatMap((k) => DATA[k].imgs.map((x) => x.p)), S = await signed(paths), U = {};
       await Promise.all(paths.map(async (p) => { if (S[p]) try { U[p] = await dataURL(S[p]); } catch (e) {} }));
       const L = mLabel(M), toc = [], items = [], stamp = X.stampOf(), FIG = { n: 0 };
+      // หน้าตาราง 2.2 / 3 ใช้กรอบหน้าเดียวกับทั้งเล่ม (เลขหน้า · หัวกระดาษ · แถบมุม)
+      const tpage = (h, land) => ({ html: `<div class="tab"><i></i><span>%%PG%%</span></div><div class="rhd">รายงานประจำเดือน ${esc(L)} · MRTA Shuttle Bus</div><div class="rpn">${h}</div><div class="fco">${esc(stamp)}</div><div class="cor sm"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`, land, ar: true, pad: land ? "58px 30px 64px" : "62px 34px 70px" });
       const opener = (t) => { const n = String(parseInt(t, 10)).padStart(2, "0"), x = t.replace(/^\d+\.\s*/, "");
         const [a, b] = /^การดำเนินงานประจำเดือน/.test(x) ? ["การดำเนินงาน", x.replace(/^การดำเนินงาน/, "")] : /^รายงานผล/.test(x) ? ["รายงาน", x.replace(/^รายงาน/, "")] : [x, ""];
         return `<div class="op2"><div class="k">หมวดที่ ${n}</div><h1><span>${esc(a)}</span>${b ? `<em>${esc(b)}</em>` : ""}</h1><div class="ln"></div></div>`; };
-      const dashPage = (pg, no) => { const h = dashboard(pg, R, no); if (h) items.push({ html: `<div class="tab"><i></i><span>%%PG%%</span></div><div class="rh">รายงานประจำเดือน ${esc(L)} · MRTA Shuttle Bus</div>${h}<div class="fco">บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div><div class="cor"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`, pad: "78px 34px 110px", ar: true }); };
+      const dashPage = (pg, no) => { const h = dashboard(pg, R, no); if (h) items.push({ html: `<div class="tab"><i></i><span>%%PG%%</span></div><div class="rhd">รายงานประจำเดือน ${esc(L)} · MRTA Shuttle Bus</div>${h}<div class="fco">บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div><div class="cor"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`, pad: "78px 34px 110px", ar: true }); };
       // flowing sections (1.1, 2.1) before tables; (2.3, 2.4) after tables
       const flow = async (parts) => {
         const blocks = [];
@@ -402,7 +413,7 @@
           else blocks.push(...blocksOf(k, DATA[k], U, FIG)); });
         const pages = await paginate(blocks), base = items.length;
         blocks.forEach((b) => { if (b.mark) b.mark.idx = base + b.mark.page; });
-        pages.forEach((pg) => items.push({ html: `<div class="tab"><i></i><span>%%PG%%</span></div><div class="rh">รายงานประจำเดือน ${esc(L)} · MRTA Shuttle Bus</div><div class="bk">${pg.map((b) => b.h).join("")}</div><div class="fco">บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div><div class="cor"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`, pad: "84px 34px 110px", ar: true }));
+        pages.forEach((pg) => items.push({ html: `<div class="tab"><i></i><span>%%PG%%</span></div><div class="rhd">รายงานประจำเดือน ${esc(L)} · MRTA Shuttle Bus</div><div class="bk">${pg.map((b) => b.h).join("")}</div><div class="fco">บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div><div class="cor"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`, pad: "84px 34px 110px", ar: true }));
       };
       const first = [];
       if (sel.has("s11")) first.push(["s11", [[1, `1. การดำเนินงานประจำเดือน ${L}`, { t: `1. การดำเนินงานประจำเดือน ${L}`, lvl: 1 }], [2, "1.1 เส้นทางและตารางเดินรถ", { t: "1.1 เส้นทางและตารางเดินรถ", lvl: 2 }]]]);
@@ -412,13 +423,13 @@
       if (tsel.length) {
         if (!sel.has("s21")) toc.push({ t: "2. รายงานผลการดำเนินงาน", lvl: 1, idx: items.length });
         toc.push({ t: "2.2 รายงานสรุปปริมาณผู้ใช้บริการ", lvl: 2, idx: items.length });
-        tsel.forEach(([pg, i]) => { const t = `2.2.${i + 1} ${pg.title.replace(/^2\.2 /, "")}`; toc.push({ t: `2.2.${i + 1} ${T22[i]}`, lvl: 3, idx: items.length }); dashPage(pg, `2.2.${i + 1}`); items.push({ html: X.pageHTML({ ...pg, title: t }, stamp), land: pg.land }); });
+        tsel.forEach(([pg, i]) => { const t = `2.2.${i + 1} ${pg.title.replace(/^2\.2 /, "")}`; toc.push({ t: `2.2.${i + 1} ${T22[i]}`, lvl: 3, idx: items.length }); dashPage(pg, `2.2.${i + 1}`); items.push(tpage(X.pageHTML({ ...pg, title: t }, stamp), pg.land)); });
       }
       const after = [];
       if (sel.has("s23")) after.push(["s23", [[2, "2.3 รายงานด้านคุณภาพของรถที่ให้บริการ และอุปกรณ์", { t: "2.3 รายงานด้านคุณภาพของรถที่ให้บริการ และอุปกรณ์", lvl: 2 }]]]);
       if (sel.has("s24")) after.push(["s24", [[2, "2.4 ปัญหาอุปสรรค", { t: "2.4 ปัญหาอุปสรรค", lvl: 2 }]]]);
       if (after.length) await flow(after);
-      if (sel.has("s3") && duty) { toc.push({ t: "3. ตารางการปฏิบัติงานของพนักงาน", lvl: 1, idx: items.length }, { t: "4. เรื่องอื่นๆ (ข้อเสนอแนะ)", lvl: 1, idx: items.length }); dashPage(duty, "3."); items.push({ html: X.pageHTML(duty, stamp) }); }
+      if (sel.has("s3") && duty) { toc.push({ t: "3. ตารางการปฏิบัติงานของพนักงาน", lvl: 1, idx: items.length }, { t: "4. เรื่องอื่นๆ (ข้อเสนอแนะ)", lvl: 1, idx: items.length }); dashPage(duty, "3."); items.push(tpage(X.pageHTML(duty, stamp), false)); }
       // front matter, page numbers
       const front = [];
       if (sel.has("cover")) { const c = DATA.cover.imgs[0], ph = (c && U[c.p]) || "assets/img/report/bus-front.jpg";
