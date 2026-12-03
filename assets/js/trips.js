@@ -175,7 +175,7 @@ async function tripReport() {
     `<h2>ผู้โดยสาร <small>รวม ${P.total.toLocaleString("th-TH")} คน</small></h2>
      <section class="sum">${cars.map((c) => `<div class="tile"><small>${c}</small><b class="num">${(P.byCar[c] || 0).toLocaleString("th-TH")}</b><span>คน</span></div>`).join("")}</section>
      <section class="sum"><div class="tile"><small>เช้า 07:15–08:40</small><b class="num">${P.bySlot.am}</b><span>คน</span></div><div class="tile"><small>กลางวัน 09:00–16:30</small><b class="num">${P.bySlot.off}</b><span>คน</span></div><div class="tile"><small>เย็น 17:00–19:20</small><b class="num">${P.bySlot.pm}</b><span>คน</span></div></section>
-     <section class="card" style="margin-top:10px;overflow-x:auto"><table class="t"><thead><tr><th>จุดขึ้นรถ</th><th class="r">คน</th></tr></thead><tbody>${stopOrder(P.byStop).map(([k, n]) => { const [d, st] = k.split("|"); return `<tr><td>${{ CC: "ศูนย์ฯ → รฟม.", LOT: "รฟม. → ศูนย์ฯ", R2: "ศิริราช" }[d]} · ${esc(st)}</td><td class="r num">${n}</td></tr>`; }).join("")}</tbody></table></section>`;
+     <section class="card" style="margin-top:10px;overflow-x:auto"><table class="t"><thead><tr><th>จุดขึ้นรถ</th><th class="r">คน</th></tr></thead><tbody>${stopOrder(P.byStop).map(([k, n]) => { const [d, st] = k.split("|"); return `<tr><td>${{ CC: "สายศูนย์วัฒนธรรม - รฟม.", LOT: "สาย รฟม. - ศูนย์วัฒนธรรม", R2: "สายศิริราช" }[d]} · ${esc(st)}</td><td class="r num">${n}</td></tr>`; }).join("")}</tbody></table></section>`;
   // daily grid: fixed columns so the bus headers sit exactly over their numbers (date | STC-01 | STC-02 | STC-03 | STC-04)
   const nowD = today(), carHead = cars.map((c) => `<th class="c"><i class="tr-dot" style="background:${VHEX[c]}"></i>${c}<small>${VPLATE[c] || ""}</small></th>`).join("");
   const cellHTML = (x, d) => { if (!x) return `<td class="c"><span class="tr-off">จอด</span></td>`;
@@ -228,9 +228,9 @@ async function tripExcel(label, a, b, days, cars, qs, logs, G, sumC, P) {
       days.map((d, i) => { const r = G[i]; return [dDate(d), DOW[dObj(d).getDay()], ...r.flatMap((x) => (!x ? ["จอด", "", ""] : x.future ? ["", `แผน ${x.full}`, ""] : [I(x.ok), I(x.plan), I(x.late)])), BI(r.reduce((s3, x) => s3 + (x ? x.ok : 0), 0)), BI(r.reduce((s3, x) => s3 + (x ? x.plan : 0), 0))]; }),
       [[B("รวม"), "", ...sumC.flatMap((x) => [BI(x.ok), BI(x.plan), BI(x.late)]), BI(tot.ok), BI(tot.plan)]]);
     // 3) daily passengers
-    const s3 = title(`รายวัน: ผู้โดยสารขึ้น (คน) · ${label}`).concat([[H("วันที่"), H("วัน"), ...cars.map(H), H("สายหลัก"), H("สายศิริราช"), H("รวม")]],
-      days.map((d) => { const v = cars.map((c) => (P && P.byDay[d]?.[c]) || 0), sir = v[cars.indexOf("STC-03")] || 0, all = v.reduce((x, y) => x + y, 0); return [dDate(d), DOW[dObj(d).getDay()], ...v.map(I), I(all - sir), I(sir), BI(all)]; }),
-      [[B("รวม"), "", ...cars.map((c) => BI((P && P.byCar[c]) || 0)), BI(((P && P.total) || 0) - ((P && P.byCar["STC-03"]) || 0)), BI((P && P.byCar["STC-03"]) || 0), BI((P && P.total) || 0)]]);
+    const s3 = title(`รายวัน: ผู้โดยสารขึ้น (คน) · ${label}`).concat([[H("วันที่"), H("วัน"), ...cars.map(H), H("สาย รฟม. - ศูนย์วัฒนธรรม"), H("สายศูนย์วัฒนธรรม - รฟม."), H("สายศิริราช"), H("รวม")]],
+      days.map((d) => { const v = cars.map((c) => (P && P.byDay[d]?.[c]) || 0), dd = (P && P.byDayDir[d]) || {}, all = v.reduce((x, y) => x + y, 0); return [dDate(d), DOW[dObj(d).getDay()], ...v.map(I), I(dd.LOT), I(dd.CC), I(dd.R2), BI(all)]; }),
+      [[B("รวม"), "", ...cars.map((c) => BI((P && P.byCar[c]) || 0)), ...["LOT", "CC", "R2"].map((k) => BI(P ? Object.values(P.byDayDir).reduce((t, x) => t + (x[k] || 0), 0) : 0)), BI((P && P.total) || 0)]]);
     // 4) every planned trip
     const now = minsOf(nowHM()), rows4 = [];
     days.forEach((d) => cars.forEach((c) => { const vid = VEH.find((v) => v.code === c)?.id, qq = qs.find((x) => x.work_date === d && x.vehicle_id === vid); if (!qq) return;
@@ -242,15 +242,15 @@ async function tripExcel(label, a, b, days, cars, qs, logs, G, sumC, P) {
         rows4.push([dDate(d), c, qq.queue_code, t.time, ORI(t.origin), st, l && l.photo_path ? bkkHM(l.taken_at) : "", late === "" ? "" : I(late), l ? I(paxOf[l.id] || 0) : "", l ? nm(l.employee_id) : ""]); }); }));
     const s4 = title(`รายเที่ยว · ${label}`).concat([[H("วันที่"), H("รถ"), H("คิว"), H("เวลาออก"), H("ต้นทาง"), H("ผลรายงาน"), H("เวลารายงาน"), H("ช้า (นาที)"), H("ผู้โดยสารขึ้น"), H("พนักงานขับรถ")]], rows4);
     // 5) by stop · 6) by departure time
-    const s5 = title(`ผู้โดยสารแยกจุดขึ้นรถ · ${label}`).concat([[H("ทิศทาง"), H("จุดขึ้นรถ"), H("คน")]], P ? stopOrder(P.byStop).map(([k, n]) => { const [dr, st] = k.split("|"); return [{ CC: "ศูนย์ฯ → รฟม.", LOT: "รฟม. → ศูนย์ฯ", R2: "ศิริราช" }[dr], st, I(n)]; }) : [],
+    const s5 = title(`ผู้โดยสารแยกจุดขึ้นรถ · ${label}`).concat([[H("ทิศทาง"), H("จุดขึ้นรถ"), H("คน")]], P ? stopOrder(P.byStop).map(([k, n]) => { const [dr, st] = k.split("|"); return [{ CC: "สายศูนย์วัฒนธรรม - รฟม.", LOT: "สาย รฟม. - ศูนย์วัฒนธรรม", R2: "สายศิริราช" }[dr], st, I(n)]; }) : [],
       [[B("รวม"), "", BI(P ? Object.values(P.byStop).reduce((x, y) => x + y, 0) : 0)]]);
     const R1 = ["STC-01", "STC-02", "STC-04"], times = P ? Object.keys(P.byTime).sort() : [];
-    const s6 = title(`ผู้โดยสารแยกตามเวลาออก (สายหลัก) · ${label}`).concat([[H("เวลาออก"), ...R1.map(H), H("รวม")]], times.map((t) => [t, ...R1.map((c) => I(P.byTime[t][c] || 0)), BI(R1.reduce((x, c) => x + (P.byTime[t][c] || 0), 0))]),
+    const s6 = title(`ผู้โดยสารแยกตามเวลาออก (สาย รฟม. - ศูนย์วัฒนธรรม และ สายศูนย์วัฒนธรรม - รฟม.) · ${label}`).concat([[H("เวลาออก"), ...R1.map(H), H("รวม")]], times.map((t) => [t, ...R1.map((c) => I(P.byTime[t][c] || 0)), BI(R1.reduce((x, c) => x + (P.byTime[t][c] || 0), 0))]),
       [[], [B("ช่วงเวลา"), "", "", "", B("คน")], ["Peak เช้า 07:15–08:40", "", "", "", I(P ? P.bySlot.am : 0)], ["Off-Peak 09:00–16:30", "", "", "", I(P ? P.bySlot.off : 0)], ["Peak เย็น 17:00–19:20", "", "", "", I(P ? P.bySlot.pm : 0)]]);
     const blob = window.xlsxBlob([
       { name: "สรุป", rows: s1, cols: [12, 11, 12, 12, 12, 10, 8, 9, 11, 16], freeze: 4 },
       { name: "รายวัน-เที่ยว", rows: s2, cols: [12, 6, ...cars.flatMap(() => [10, 9, 8]), 11, 10], freeze: 4 },
-      { name: "รายวัน-ผู้โดยสาร", rows: s3, cols: [12, 6, 10, 10, 10, 10, 11, 12, 10], freeze: 4 },
+      { name: "รายวัน-ผู้โดยสาร", rows: s3, cols: [12, 6, 10, 10, 10, 10, 22, 22, 11, 10], freeze: 4 },
       { name: "รายเที่ยว", rows: s4, cols: [12, 9, 9, 9, 18, 11, 11, 10, 12, 26], freeze: 4 },
       { name: "จุดขึ้นรถ", rows: s5, cols: [16, 34, 10], freeze: 4 },
       { name: "เวลาออก", rows: s6, cols: [22, 10, 10, 10, 10], freeze: 4 },
@@ -278,7 +278,7 @@ async function tripPdf(label, days, cars, G, sumC, logs, P) {
   if (P && P.n) {
     const times = Object.keys(P.byTime).sort();
     const dayRows = days.map((d) => `<tr class="${dObj(d).getDay() % 6 === 0 ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOW[dObj(d).getDay()]}</td>${cars.map((c) => `<td class="r">${P.byDay[d]?.[c] ?? "–"}</td>`).join("")}<td class="r"><b>${cars.reduce((s, c) => s + (P.byDay[d]?.[c] || 0), 0) || "–"}</b></td></tr>`).join("");
-    const stopRows = stopOrder(P.byStop).map(([k, n]) => { const [d, st] = k.split("|"); return `<tr><td>${{ CC: "ศูนย์ฯ → รฟม.", LOT: "รฟม. → ศูนย์ฯ", R2: "ศิริราช" }[d]}</td><td>${esc(st)}</td><td class="r">${n}</td></tr>`; }).join("");
+    const stopRows = stopOrder(P.byStop).map(([k, n]) => { const [d, st] = k.split("|"); return `<tr><td>${{ CC: "สายศูนย์วัฒนธรรม - รฟม.", LOT: "สาย รฟม. - ศูนย์วัฒนธรรม", R2: "สายศิริราช" }[d]}</td><td>${esc(st)}</td><td class="r">${n}</td></tr>`; }).join("");
     const timeRows = times.map((t) => `<tr><td>${t}</td>${["STC-01", "STC-02", "STC-04"].map((c) => `<td class="r">${P.byTime[t][c] || 0}</td>`).join("")}<td class="r"><b>${Object.values(P.byTime[t]).reduce((x, y) => x + y, 0)}</b></td></tr>`).join("");
     p2 = `${head}<div class="dcards">${cars.map((c) => `<div class="dcard" style="--c:${VHEX[c]}"><b>${c}</b><span>ผู้โดยสารขึ้น</span><strong>${(P.byCar[c] || 0).toLocaleString("th-TH")}</strong><span>คน/เดือน</span></div>`).join("")}</div>
       <div style="display:flex;gap:14px;margin-top:8px"><div style="flex:1.1"><h2>รายวัน (คนขึ้น)</h2><table class="dtb sm xs"><thead><tr><th>วันที่</th><th>วัน</th>${cars.map((c) => `<th class="r">${c.slice(4)}</th>`).join("")}<th class="r">รวม</th></tr></thead><tbody>${dayRows}<tr><td></td><td><b>รวม</b></td>${cars.map((c) => `<td class="r"><b>${P.byCar[c] || 0}</b></td>`).join("")}<td class="r"><b>${P.total}</b></td></tr></tbody></table></div>
@@ -498,7 +498,7 @@ async function dayTripPdf(d) {
     stops.forEach((x) => { const l = logs.find((y) => y.id === x.trip_log_id); if (!l) return; const dir = isSirirajTrip(l) ? "R2" : l.origin === ORIGIN.C ? "CC" : "LOT", k = dir + "|" + (dir === "R2" ? "MRT อิสรภาพ – รพ.ศิริราช (ทุกจุด)" : x.stop);
       byStop[k] = byStop[k] || { b: 0, a: 0 }; byStop[k].b += x.board; byStop[k].a += x.alight; if (dir !== "R2") slot[SLOT(String(l.scheduled_time).slice(0, 5))] += x.board; });
     const stopRows = Object.entries(byStop).filter(([, n]) => n.b || n.a).sort((x, y) => { const a = STOP_ORD.indexOf(x[0]), b = STOP_ORD.indexOf(y[0]); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); })
-      .map(([k, n]) => { const [dr, st] = k.split("|"); return `<tr><td>${{ CC: "ศูนย์ฯ → รฟม.", LOT: "รฟม. → ศูนย์ฯ", R2: "ศิริราช" }[dr]}</td><td>${esc(st)}</td><td class="r">${n.b}</td><td class="r">${n.a}</td></tr>`; }).join("");
+      .map(([k, n]) => { const [dr, st] = k.split("|"); return `<tr><td>${{ CC: "สายศูนย์วัฒนธรรม - รฟม.", LOT: "สาย รฟม. - ศูนย์วัฒนธรรม", R2: "สายศิริราช" }[dr]}</td><td>${esc(st)}</td><td class="r">${n.b}</td><td class="r">${n.a}</td></tr>`; }).join("");
     const ORI = (o) => (o === ORIGIN.C ? "ศูนย์ฯ" : o === ORIGIN.R ? "รฟม." : o === ORIGIN.HQ ? "รฟม.สนญ." : "MRT อิสรภาพ");
     const cellOf = (x) => { if (!x) return `<td></td>`; const lab = { ok: "✓", late: "✓ ช้า", can: "ยกเลิก", miss: "✗ ไม่รายงาน", wait: "รอเวลา" }[x.st], col = { ok: "#2f9e44", late: "#e67700", can: "#6b7896", miss: "#c92a2a", wait: "#8a94ad" }[x.st];
       return `<td class="${x.st === "miss" ? "ms" : ""}"><b>${x.t.time}</b> <span class="n">${ORI(x.t.origin)}</span><br><span style="color:${col};font-weight:700">${lab}</span>${x.l && x.l.photo_path && x.st !== "can" ? ` <span class="n">${tHM(x.l.taken_at)}</span>` : ""}${x.px ? ` · <b>ขึ้น ${x.px.b}</b> ลง ${x.px.a}` : x.st === "ok" || x.st === "late" ? ` · <span style="color:#e67700">ไม่บันทึกผู้โดยสาร</span>` : ""}</td>`; };
@@ -577,15 +577,15 @@ async function paxStats(a, b) {
   const [S, L] = await Promise.all([qAll(() => sb.from("trip_stops").select("*").gte("work_date", a).lte("work_date", b)).catch(() => null), tlAll(() => sb.from("trip_logs").select("id,vehicle_id,work_date,scheduled_time,origin,queue_code").gte("work_date", a).lte("work_date", b))]);
   if (!S) return null;
   const LG = Object.fromEntries(L.map((l) => [l.id, l])), code = (id) => vcode(id);
-  const byDay = {}, byStop = {}, bySlot = { am: 0, off: 0, pm: 0 }, byTime = {}, byCar = {};
+  const byDayDir = {}, byDay = {}, byStop = {}, bySlot = { am: 0, off: 0, pm: 0 }, byTime = {}, byCar = {};
   S.forEach((s) => {
     const l = LG[s.trip_log_id]; if (!l) return; const c = code(s.vehicle_id), t = String(l.scheduled_time).slice(0, 5), dir = isSirirajTrip(l) ? "R2" : l.origin === ORIGIN.C ? "CC" : "LOT";
-    byDay[s.work_date] = byDay[s.work_date] || {}; byDay[s.work_date][c] = (byDay[s.work_date][c] || 0) + s.board;
+    byDay[s.work_date] = byDay[s.work_date] || {}; byDayDir[s.work_date] = byDayDir[s.work_date] || {}; byDayDir[s.work_date][dir] = (byDayDir[s.work_date][dir] || 0) + s.board; byDay[s.work_date][c] = (byDay[s.work_date][c] || 0) + s.board;
     const k = dir + "|" + s.stop; byStop[k] = (byStop[k] || 0) + s.board;
     if (dir !== "R2") { bySlot[SLOT(t)] += s.board; byTime[t] = byTime[t] || {}; byTime[t][c] = (byTime[t][c] || 0) + s.board; }
     byCar[c] = (byCar[c] || 0) + s.board;
   });
-  return { byDay, byStop, bySlot, byTime, byCar, total: Object.values(byCar).reduce((x, y) => x + y, 0), n: S.length };
+  return { byDay, byDayDir, byStop, bySlot, byTime, byCar, total: Object.values(byCar).reduce((x, y) => x + y, 0), n: S.length };
 }
 const STOP_ORD = ["CC|" + P_CC, "CC|" + P_B2, "CC|" + P_B1, "LOT|" + P_LOT, "LOT|" + P_B2, "LOT|" + P_B1, ...[...new Set([...R2_STOPS[1], ...R2_STOPS[2]])].map((x) => "R2|" + x)];
 const stopOrder = (o) => Object.entries(o).filter(([, n]) => n > 0).sort((x, y) => { const a = STOP_ORD.indexOf(x[0]), b = STOP_ORD.indexOf(y[0]); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); });

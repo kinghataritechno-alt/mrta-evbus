@@ -4,6 +4,9 @@
    PDF (standard header dHead) + Excel. Counts boardings only (trip_stops.board), joined to trip_logs for bus/time/line. */
 (function () {
   const CARS = ["STC-01", "STC-02", "STC-03", "STC-04"];
+  /* สายเดินรถ (ผู้จัดการ 3 ธ.ค. 2569): แยกสายหลักเป็น 2 ทิศทางตามต้นทางของเที่ยว */
+  const LN = [["r2c", "สาย รฟม. - ศูนย์วัฒนธรรม", "ออกจากสถานี รฟม."], ["c2r", "สายศูนย์วัฒนธรรม - รฟม.", "ออกจากศูนย์วัฒนธรรมฯ"], ["r2", "สายศิริราช", "MRT อิสรภาพ – รพ.ศิริราช · STC-03"]];
+  const LK = LN.map((x) => x[0]), z3 = () => Object.fromEntries(LK.map((k) => [k, 0]));
   const BANDS = [["am", "เช้า 07:00–09:59"], ["mid", "กลางวัน 10:00–15:59"], ["pm", "เย็น 16:00 เป็นต้นไป"]];
   const band = (hm) => { const m = minsOf(hm); return m < 600 ? "am" : m < 960 ? "mid" : "pm"; };
   const isHol = (d) => dObj(d).getDay() % 6 === 0 || !!(typeof HOLIDAYS !== "undefined" && HOLIDAYS[d]);
@@ -32,22 +35,22 @@
   function sec1(D, days) {
     const pax = {}; D.stops.forEach((s) => { pax[s.trip_log_id] = (pax[s.trip_log_id] || 0) + (s.board || 0); });
     const Z = () => ({ pax: 0, trips: 0, days: new Set() });
-    const byCar = {}, byBand = {}, byType = { wd: Z(), hol: Z() }, byLine = { main: Z(), r2: Z() }, cross = {}, daily = {};
+    const byCar = {}, byBand = {}, byType = { wd: Z(), hol: Z() }, byLine = Object.fromEntries(LK.map((k) => [k, Z()])), cross = {}, daily = {};
     CARS.forEach((c) => (byCar[c] = { ...Z(), band: { am: 0, mid: 0, pm: 0 }, wd: 0, hol: 0 }));
-    BANDS.forEach(([k]) => (byBand[k] = { main: 0, r2: 0, wd: 0, hol: 0, trips: 0 }));
+    BANDS.forEach(([k]) => (byBand[k] = { ...z3(), wd: 0, hol: 0, trips: 0 }));
     D.logs.forEach((l) => {
       if (l.status === "cancelled") return;
       const p = pax[l.id] || 0, c = vcode(l.vehicle_id), t = String(l.scheduled_time || "").slice(0, 5), bd = band(t || "12:00");
-      const ln = isSirirajTrip(l) || c === "STC-03" ? "r2" : "main", ty = isHol(l.work_date) ? "hol" : "wd";
+      const ln = isSirirajTrip(l) || c === "STC-03" ? "r2" : l.origin === ORIGIN.C ? "c2r" : "r2c", ty = isHol(l.work_date) ? "hol" : "wd";
       const ran = !!l.photo_path || p > 0; if (!ran) return;
       if (byCar[c]) { const x = byCar[c]; x.pax += p; x.trips++; x.days.add(l.work_date); x.band[bd] += p; x[ty] += p; }
       const B = byBand[bd]; B[ln] += p; B[ty] += p; B.trips++;
       [byType[ty], byLine[ln]].forEach((x) => { x.pax += p; x.trips++; x.days.add(l.work_date); });
       const k = `${ln}|${ty}`; cross[k] = (cross[k] || 0) + p;
-      daily[l.work_date] = daily[l.work_date] || { main: 0, r2: 0 }; daily[l.work_date][ln] += p;
+      daily[l.work_date] = daily[l.work_date] || z3(); daily[l.work_date][ln] += p;
     });
-    const total = byLine.main.pax + byLine.r2.pax;
-    return { byCar, byBand, byType, byLine, cross, daily, total, wdDays: days.filter((d) => !isHol(d)).length, holDays: days.filter(isHol).length };
+    const total = LK.reduce((t, k) => t + byLine[k].pax, 0), trips = LK.reduce((t, k) => t + byLine[k].trips, 0);
+    return { byCar, byBand, byType, byLine, cross, daily, total, trips, wdDays: days.filter((d) => !isHol(d)).length, holDays: days.filter(isHol).length };
   }
 
   /* section 2: attendance per person */
@@ -82,7 +85,7 @@
     const { label, days, A, P } = R, W = 794, H = 1123, N = 4;
     const head = () => dHead(`รายงานประจำเดือน ${label}`, "MRTA Shuttle Bus · SMART TERMINAL");
     const foot = (p) => `<footer class="df"><span>ข้อมูลจากระบบ ณ ${bk(today())} ${nowHM()} น. · ผู้โดยสารนับเฉพาะคนขึ้นรถ</span><span>หน้า ${p}/${N}</span></footer>`;
-    const L = { main: "สายหลัก (ศูนย์วัฒนธรรมฯ – สถานี รฟม.) STC-01/02/04", r2: "สายศิริราช (MRT อิสรภาพ – รพ.ศิริราช) STC-03" };
+    const bsum = (x) => LK.reduce((t, k) => t + (x[k] || 0), 0), lh = LN.map(([, t]) => `<th class="r">${t}</th>`).join("");
     const toc = `${head()}<h2 style="margin-top:28px">สารบัญ</h2>
       <table class="dst toc"><tbody>
         <tr><td><b>1. สรุปการเดินรถประจำเดือน</b></td><td class="r"><b>2</b></td></tr>
@@ -93,24 +96,23 @@
         <tr><td style="padding-left:22px">1.5 ผู้โดยสารรายวัน</td><td class="r">3</td></tr>
         <tr><td><b>2. รายงานการมาปฏิบัติงานรายคน ประจำเดือน</b></td><td class="r"><b>4</b></td></tr></tbody></table>
       <div class="dcards" style="margin-top:26px"><div class="dcard" style="--c:#0b2a6b"><b>ผู้โดยสารขึ้นรวม</b><strong>${n0(A.total)}</strong><span>คน · ${days.length} วัน</span></div>
-        <div class="dcard" style="--c:#2f9e5b"><b>สายหลัก</b><strong>${n0(A.byLine.main.pax)}</strong><span>คน · ${n0(A.byLine.main.trips)} เที่ยว</span></div>
-        <div class="dcard" style="--c:#7c5cd6"><b>สายศิริราช</b><strong>${n0(A.byLine.r2.pax)}</strong><span>คน · ${n0(A.byLine.r2.trips)} เที่ยว</span></div>
-        <div class="dcard" style="--c:#d49b10"><b>พนักงานขับรถ</b><strong>${P.length}</strong><span>คน</span></div></div>
+${LN.map(([k, t], i) => `<div class="dcard" style="--c:${["#2f9e5b", "#d49b10", "#7c5cd6"][i]}"><b>${t}</b><strong>${n0(A.byLine[k].pax)}</strong><span>คน · ${n0(A.byLine[k].trips)} เที่ยว</span></div>`).join("")}</div>
+      <p class="dnote" style="margin-top:8px">พนักงานขับรถ ${P.length} คน</p>
       <p class="dnote" style="margin-top:18px">วันทำการ ${A.wdDays} วัน · วันหยุด (เสาร์–อาทิตย์และวันหยุดนักขัตฤกษ์) ${A.holDays} วัน · ช่วงเวลานับจากเวลาออกตามตารางของแต่ละเที่ยว · เที่ยวที่ยกเลิกไม่นับ</p>${foot(1)}`;
     const carRows = CARS.map((c) => { const x = A.byCar[c]; return `<tr><td><i class="dd" style="background:${VHEX[c]}"></i>${c} <small>${VPLATE[c] || ""}</small></td><td class="r">${x.days.size}</td><td class="r">${n0(x.trips)}</td><td class="r">${n0(x.band.am)}</td><td class="r">${n0(x.band.mid)}</td><td class="r">${n0(x.band.pm)}</td><td class="r">${n0(x.wd)}</td><td class="r">${n0(x.hol)}</td><td class="r"><b>${n0(x.pax)}</b></td><td class="r">${avg(x.pax, x.days.size)}</td></tr>`; }).join("");
-    const bandRows = BANDS.map(([k, t]) => { const x = A.byBand[k]; return `<tr><td>${t}</td><td class="r">${n0(x.main)}</td><td class="r">${n0(x.r2)}</td><td class="r">${n0(x.wd)}</td><td class="r">${n0(x.hol)}</td><td class="r"><b>${n0(x.main + x.r2)}</b></td><td class="r">${A.total ? (((x.main + x.r2) / A.total) * 100).toFixed(1) : "0.0"}%</td></tr>`; }).join("");
-    const ty = (k, t, nd) => { const x = A.byType[k]; return `<tr><td>${t}</td><td class="r">${nd}</td><td class="r">${n0(A.cross["main|" + k])}</td><td class="r">${n0(A.cross["r2|" + k])}</td><td class="r"><b>${n0(x.pax)}</b></td><td class="r">${avg(x.pax, nd)}</td><td class="r">${avg(x.pax, x.trips)}</td></tr>`; };
-    const ln = (k) => { const x = A.byLine[k]; return `<tr><td>${L[k]}</td><td class="r">${x.days.size}</td><td class="r">${n0(x.trips)}</td><td class="r"><b>${n0(x.pax)}</b></td><td class="r">${avg(x.pax, x.days.size)}</td><td class="r">${avg(x.pax, x.trips)}</td></tr>`; };
+    const bandRows = BANDS.map(([k, t]) => { const x = A.byBand[k]; return `<tr><td>${t}</td>${LK.map((k) => `<td class="r">${n0(x[k])}</td>`).join("")}<td class="r">${n0(x.wd)}</td><td class="r">${n0(x.hol)}</td><td class="r"><b>${n0(bsum(x))}</b></td><td class="r">${A.total ? ((bsum(x) / A.total) * 100).toFixed(1) : "0.0"}%</td></tr>`; }).join("");
+    const ty = (k, t, nd) => { const x = A.byType[k]; return `<tr><td>${t}</td><td class="r">${nd}</td>${LK.map((l) => `<td class="r">${n0(A.cross[l + "|" + k])}</td>`).join("")}<td class="r"><b>${n0(x.pax)}</b></td><td class="r">${avg(x.pax, nd)}</td><td class="r">${avg(x.pax, x.trips)}</td></tr>`; };
+    const ln = ([k, t, sub]) => { const x = A.byLine[k]; return `<tr><td>${t}<br><small>${sub}</small></td><td class="r">${x.days.size}</td><td class="r">${n0(x.trips)}</td><td class="r"><b>${n0(x.pax)}</b></td><td class="r">${avg(x.pax, x.days.size)}</td><td class="r">${avg(x.pax, x.trips)}</td></tr>`; };
     const p2 = `${head()}<h2>1. สรุปการเดินรถประจำเดือน</h2>
       <h3>1.1 แยกตามรถแต่ละคัน (คนขึ้น)</h3><table class="dst"><thead><tr><th>รถ</th><th class="r">วันวิ่ง</th><th class="r">เที่ยว</th><th class="r">เช้า</th><th class="r">กลางวัน</th><th class="r">เย็น</th><th class="r">วันทำการ</th><th class="r">วันหยุด</th><th class="r">รวม</th><th class="r">เฉลี่ย/วัน</th></tr></thead><tbody>${carRows}
-        <tr><td><b>รวม</b></td><td></td><td class="r"><b>${n0(A.byLine.main.trips + A.byLine.r2.trips)}</b></td>${["am", "mid", "pm"].map((k) => `<td class="r"><b>${n0(A.byBand[k].main + A.byBand[k].r2)}</b></td>`).join("")}<td class="r"><b>${n0(A.byType.wd.pax)}</b></td><td class="r"><b>${n0(A.byType.hol.pax)}</b></td><td class="r"><b>${n0(A.total)}</b></td><td></td></tr></tbody></table>
-      <h3>1.2 แยกตามช่วงเวลา (คนขึ้น)</h3><table class="dst"><thead><tr><th>ช่วงเวลาออก</th><th class="r">สายหลัก</th><th class="r">ศิริราช</th><th class="r">วันทำการ</th><th class="r">วันหยุด</th><th class="r">รวม</th><th class="r">สัดส่วน</th></tr></thead><tbody>${bandRows}</tbody></table>
-      <h3>1.3 แยกวันทำการ / วันหยุด</h3><table class="dst"><thead><tr><th>ประเภทวัน</th><th class="r">จำนวนวัน</th><th class="r">สายหลัก</th><th class="r">ศิริราช</th><th class="r">รวม (คน)</th><th class="r">เฉลี่ย/วัน</th><th class="r">เฉลี่ย/เที่ยว</th></tr></thead><tbody>${ty("wd", "วันทำการ (จันทร์–ศุกร์)", A.wdDays)}${ty("hol", "วันหยุด (เสาร์–อาทิตย์ · นักขัตฤกษ์)", A.holDays)}</tbody></table>
-      <h3>1.4 แยกตามสายเดินรถ</h3><table class="dst"><thead><tr><th>สายเดินรถ</th><th class="r">วันวิ่ง</th><th class="r">เที่ยว</th><th class="r">รวม (คน)</th><th class="r">เฉลี่ย/วัน</th><th class="r">เฉลี่ย/เที่ยว</th></tr></thead><tbody>${ln("main")}${ln("r2")}</tbody></table>
+        <tr><td><b>รวม</b></td><td></td><td class="r"><b>${n0(A.trips)}</b></td>${["am", "mid", "pm"].map((k) => `<td class="r"><b>${n0(bsum(A.byBand[k]))}</b></td>`).join("")}<td class="r"><b>${n0(A.byType.wd.pax)}</b></td><td class="r"><b>${n0(A.byType.hol.pax)}</b></td><td class="r"><b>${n0(A.total)}</b></td><td></td></tr></tbody></table>
+      <h3>1.2 แยกตามช่วงเวลา (คนขึ้น)</h3><table class="dst"><thead><tr><th>ช่วงเวลาออก</th>${lh}<th class="r">วันทำการ</th><th class="r">วันหยุด</th><th class="r">รวม</th><th class="r">สัดส่วน</th></tr></thead><tbody>${bandRows}</tbody></table>
+      <h3>1.3 แยกวันทำการ / วันหยุด</h3><table class="dst"><thead><tr><th>ประเภทวัน</th><th class="r">จำนวนวัน</th>${lh}<th class="r">รวม (คน)</th><th class="r">เฉลี่ย/วัน</th><th class="r">เฉลี่ย/เที่ยว</th></tr></thead><tbody>${ty("wd", "วันทำการ (จันทร์–ศุกร์)", A.wdDays)}${ty("hol", "วันหยุด (เสาร์–อาทิตย์ · นักขัตฤกษ์)", A.holDays)}</tbody></table>
+      <h3>1.4 แยกตามสายเดินรถ</h3><table class="dst"><thead><tr><th>สายเดินรถ</th><th class="r">วันวิ่ง</th><th class="r">เที่ยว</th><th class="r">รวม (คน)</th><th class="r">เฉลี่ย/วัน</th><th class="r">เฉลี่ย/เที่ยว</th></tr></thead><tbody>${LN.map(ln).join("")}</tbody></table>
       <p class="dnote">เช้า 07:00–09:59 · กลางวัน 10:00–15:59 · เย็น 16:00 เป็นต้นไป (ตามเวลาออกตามตาราง) · เที่ยว = เที่ยวที่วิ่งจริง (ถ่ายรูปรายงานหรือมีผู้โดยสาร)</p>${foot(2)}`;
-    const dRows = days.map((d) => { const x = A.daily[d] || { main: 0, r2: 0 }, h = isHol(d); return `<tr class="${h ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOW[dObj(d).getDay()]}${typeof HOLIDAYS !== "undefined" && HOLIDAYS[d] ? ` <small>${esc(HOLIDAYS[d])}</small>` : ""}</td><td>${h ? "วันหยุด" : "วันทำการ"}</td><td class="r">${n0(x.main)}</td><td class="r">${n0(x.r2)}</td><td class="r"><b>${n0(x.main + x.r2)}</b></td></tr>`; }).join("");
-    const p3 = `${head()}<h3>1.5 ผู้โดยสารรายวัน (คนขึ้น)</h3><table class="dtb sm xs"><thead><tr><th>วันที่</th><th>วัน</th><th>ประเภท</th><th class="r">สายหลัก</th><th class="r">ศิริราช</th><th class="r">รวม</th></tr></thead><tbody>${dRows}
-      <tr><td></td><td><b>รวม</b></td><td></td><td class="r"><b>${n0(A.byLine.main.pax)}</b></td><td class="r"><b>${n0(A.byLine.r2.pax)}</b></td><td class="r"><b>${n0(A.total)}</b></td></tr></tbody></table>${foot(3)}`;
+    const dRows = days.map((d) => { const x = A.daily[d] || {}, h = isHol(d); return `<tr class="${h ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOW[dObj(d).getDay()]}${typeof HOLIDAYS !== "undefined" && HOLIDAYS[d] ? ` <small>${esc(HOLIDAYS[d])}</small>` : ""}</td><td>${h ? "วันหยุด" : "วันทำการ"}</td>${LK.map((k) => `<td class="r">${n0(x[k])}</td>`).join("")}<td class="r"><b>${n0(bsum(x))}</b></td></tr>`; }).join("");
+    const p3 = `${head()}<h3>1.5 ผู้โดยสารรายวัน (คนขึ้น)</h3><table class="dtb sm xs"><thead><tr><th>วันที่</th><th>วัน</th><th>ประเภท</th>${lh}<th class="r">รวม</th></tr></thead><tbody>${dRows}
+      <tr><td></td><td><b>รวม</b></td><td></td>${LK.map((k) => `<td class="r"><b>${n0(A.byLine[k].pax)}</b></td>`).join("")}<td class="r"><b>${n0(A.total)}</b></td></tr></tbody></table>${foot(3)}`;
     const kind = { regular: "ประจำ", relief: "ขับแทน", spare: "สแปร์" };
     const pRows = P.map((x) => `<tr><td>${esc(x.e.full_name)}<br><small>${kind[x.e.kind] || ""}</small></td><td class="r">${x.plan}</td><td class="r">${x.came}</td><td class="r">${x.miss || "–"}</td><td class="r">${x.late || "–"}</td><td class="r">${x.off}</td><td class="r">${x.leave || "–"}</td><td class="r">${x.standby || "–"}</td><td class="r">${x.cover || "–"}</td><td class="r">${hrs(x.min)}</td><td class="r">${x.km ? n0(x.km) : "–"}</td></tr>`).join("");
     const p4 = `${head()}<h2>2. รายงานการมาปฏิบัติงานรายคน ประจำเดือน ${label}</h2>
@@ -140,32 +142,33 @@
     if (!window.xlsxBlob) { toast("โหลดตัวสร้าง Excel ไม่ได้ ลองเปิดแอปใหม่"); return; }
     try {
       const { a, label, days, A, P } = await monthBook(month, btn);
+      const bsum = (x) => LK.reduce((t, k) => t + (x[k] || 0), 0), LH = () => LN.map(([, t]) => ({ v: t, s: "h" }));
       const H = (t) => ({ v: t, s: "h" }), I = (v) => ({ v: v || 0, s: "i" }), BI = (v) => ({ v: v || 0, s: "bi" }), B = (v) => ({ v, s: "b" }), Dv = (v) => ({ v: Math.round(v * 10) / 10, s: "d" });
       const title = (t) => [[{ v: t, s: "t" }], [`MRTA Shuttle Bus · ${label} · ข้อมูลจากระบบ ณ ${bk(today())} ${nowHM()} น. · ผู้โดยสารนับเฉพาะคนขึ้น`], []];
       const s0 = title(`รายงานประจำเดือน ${label} · สารบัญ`).concat([[B("1. สรุปการเดินรถประจำเดือน")], ["   1.1 แยกตามรถแต่ละคัน — แผ่น \"1.1 รายคัน\""], ["   1.2 แยกตามช่วงเวลา — แผ่น \"1.2 ช่วงเวลา\""], ["   1.3 แยกวันทำการ/วันหยุด — แผ่น \"1.3 ประเภทวัน\""], ["   1.4 แยกตามสายเดินรถ — แผ่น \"1.4 สายเดินรถ\""], ["   1.5 ผู้โดยสารรายวัน — แผ่น \"1.5 รายวัน\""], [B("2. รายงานการมาปฏิบัติงานรายคน — แผ่น \"2 การมาปฏิบัติงาน\"")]]);
       const s1 = title(`1.1 แยกตามรถแต่ละคัน · ${label}`).concat([[H("รถ"), H("ทะเบียน"), H("วันวิ่ง"), H("เที่ยว"), H("เช้า"), H("กลางวัน"), H("เย็น"), H("วันทำการ"), H("วันหยุด"), H("รวม (คน)"), H("เฉลี่ย/วัน")]],
         CARS.map((c) => { const x = A.byCar[c]; return [B(c), VPLATE[c] || "", I(x.days.size), I(x.trips), I(x.band.am), I(x.band.mid), I(x.band.pm), I(x.wd), I(x.hol), BI(x.pax), Dv(x.days.size ? x.pax / x.days.size : 0)]; }),
-        [[B("รวม"), "", "", BI(A.byLine.main.trips + A.byLine.r2.trips), ...["am", "mid", "pm"].map((k) => BI(A.byBand[k].main + A.byBand[k].r2)), BI(A.byType.wd.pax), BI(A.byType.hol.pax), BI(A.total), ""]]);
-      const s2 = title(`1.2 แยกตามช่วงเวลา · ${label}`).concat([[H("ช่วงเวลาออก"), H("สายหลัก"), H("ศิริราช"), H("วันทำการ"), H("วันหยุด"), H("รวม (คน)"), H("สัดส่วน")]],
-        BANDS.map(([k, t]) => { const x = A.byBand[k]; return [t, I(x.main), I(x.r2), I(x.wd), I(x.hol), BI(x.main + x.r2), { v: A.total ? (x.main + x.r2) / A.total : 0, s: "p" }]; }));
-      const s3 = title(`1.3 แยกวันทำการ / วันหยุด · ${label}`).concat([[H("ประเภทวัน"), H("จำนวนวัน"), H("สายหลัก"), H("ศิริราช"), H("รวม (คน)"), H("เฉลี่ย/วัน"), H("เฉลี่ย/เที่ยว")]],
-        [["wd", "วันทำการ (จันทร์–ศุกร์)", A.wdDays], ["hol", "วันหยุด (เสาร์–อาทิตย์ · นักขัตฤกษ์)", A.holDays]].map(([k, t, nd]) => { const x = A.byType[k]; return [t, I(nd), I(A.cross["main|" + k]), I(A.cross["r2|" + k]), BI(x.pax), Dv(nd ? x.pax / nd : 0), Dv(x.trips ? x.pax / x.trips : 0)]; }));
+        [[B("รวม"), "", "", BI(A.trips), ...["am", "mid", "pm"].map((k) => BI(bsum(A.byBand[k]))), BI(A.byType.wd.pax), BI(A.byType.hol.pax), BI(A.total), ""]]);
+      const s2 = title(`1.2 แยกตามช่วงเวลา · ${label}`).concat([[H("ช่วงเวลาออก"), ...LH(), H("วันทำการ"), H("วันหยุด"), H("รวม (คน)"), H("สัดส่วน")]],
+        BANDS.map(([k, t]) => { const x = A.byBand[k]; return [t, ...LK.map((k) => I(x[k])), I(x.wd), I(x.hol), BI(bsum(x)), { v: A.total ? bsum(x) / A.total : 0, s: "p" }]; }));
+      const s3 = title(`1.3 แยกวันทำการ / วันหยุด · ${label}`).concat([[H("ประเภทวัน"), H("จำนวนวัน"), ...LH(), H("รวม (คน)"), H("เฉลี่ย/วัน"), H("เฉลี่ย/เที่ยว")]],
+        [["wd", "วันทำการ (จันทร์–ศุกร์)", A.wdDays], ["hol", "วันหยุด (เสาร์–อาทิตย์ · นักขัตฤกษ์)", A.holDays]].map(([k, t, nd]) => { const x = A.byType[k]; return [t, I(nd), ...LK.map((l) => I(A.cross[l + "|" + k])), BI(x.pax), Dv(nd ? x.pax / nd : 0), Dv(x.trips ? x.pax / x.trips : 0)]; }));
       const s4 = title(`1.4 แยกตามสายเดินรถ · ${label}`).concat([[H("สายเดินรถ"), H("วันวิ่ง"), H("เที่ยว"), H("รวม (คน)"), H("เฉลี่ย/วัน"), H("เฉลี่ย/เที่ยว")]],
-        [["main", "สายหลัก STC-01/02/04"], ["r2", "สายศิริราช STC-03"]].map(([k, t]) => { const x = A.byLine[k]; return [t, I(x.days.size), I(x.trips), BI(x.pax), Dv(x.days.size ? x.pax / x.days.size : 0), Dv(x.trips ? x.pax / x.trips : 0)]; }));
+        LN.map(([k, t]) => { const x = A.byLine[k]; return [t, I(x.days.size), I(x.trips), BI(x.pax), Dv(x.days.size ? x.pax / x.days.size : 0), Dv(x.trips ? x.pax / x.trips : 0)]; }));
       const dd = (d) => `${dObj(d).getDate()}/${dObj(d).getMonth() + 1}/${dObj(d).getFullYear() + 543}`;
-      const s5 = title(`1.5 ผู้โดยสารรายวัน · ${label}`).concat([[H("วันที่"), H("วัน"), H("ประเภท"), H("สายหลัก"), H("ศิริราช"), H("รวม")]],
-        days.map((d) => { const x = A.daily[d] || { main: 0, r2: 0 }; return [dd(d), DOW[dObj(d).getDay()], isHol(d) ? `วันหยุด${typeof HOLIDAYS !== "undefined" && HOLIDAYS[d] ? " · " + HOLIDAYS[d] : ""}` : "วันทำการ", I(x.main), I(x.r2), BI(x.main + x.r2)]; }),
-        [[B("รวม"), "", "", BI(A.byLine.main.pax), BI(A.byLine.r2.pax), BI(A.total)]]);
+      const s5 = title(`1.5 ผู้โดยสารรายวัน · ${label}`).concat([[H("วันที่"), H("วัน"), H("ประเภท"), ...LH(), H("รวม")]],
+        days.map((d) => { const x = A.daily[d] || {}; return [dd(d), DOW[dObj(d).getDay()], isHol(d) ? `วันหยุด${typeof HOLIDAYS !== "undefined" && HOLIDAYS[d] ? " · " + HOLIDAYS[d] : ""}` : "วันทำการ", ...LK.map((k) => I(x[k])), BI(bsum(x))]; }),
+        [[B("รวม"), "", "", ...LK.map((k) => BI(A.byLine[k].pax)), BI(A.total)]]);
       const kind = { regular: "ประจำ", relief: "ขับแทน", spare: "สแปร์" };
       const s6 = title(`2 การมาปฏิบัติงานรายคน · ${label}`).concat([[H("ชื่อ–สกุล"), H("ประเภท"), H("วันทำงานตามตาราง"), H("ลงเวลาเข้างาน"), H("ไม่ลงเวลา"), H("เข้างานหลังรอบแรก"), H("วันหยุด"), H("ลา"), H("สำรอง"), H("ขับแทน/สลับ"), H("ชั่วโมงงาน"), H("กม."), H("ไม่ลงเวลาออก")]],
         P.map((x) => [x.e.full_name, kind[x.e.kind] || "", I(x.plan), I(x.came), I(x.miss), I(x.late), I(x.off), I(x.leave), I(x.standby), I(x.cover), hrs(x.min), I(x.km), I(x.noOut)]));
       const blob = window.xlsxBlob([
         { name: "สารบัญ", rows: s0, cols: [60] },
         { name: "1.1 รายคัน", rows: s1, cols: [10, 10, 9, 9, 9, 10, 9, 11, 10, 11, 11], freeze: 4 },
-        { name: "1.2 ช่วงเวลา", rows: s2, cols: [24, 11, 11, 11, 11, 11, 10], freeze: 4 },
-        { name: "1.3 ประเภทวัน", rows: s3, cols: [34, 11, 11, 11, 11, 11, 11], freeze: 4 },
-        { name: "1.4 สายเดินรถ", rows: s4, cols: [26, 10, 10, 11, 11, 11], freeze: 4 },
-        { name: "1.5 รายวัน", rows: s5, cols: [12, 6, 30, 11, 11, 11], freeze: 4 },
+        { name: "1.2 ช่วงเวลา", rows: s2, cols: [24, 22, 22, 11, 11, 11, 11, 10], freeze: 4 },
+        { name: "1.3 ประเภทวัน", rows: s3, cols: [34, 11, 22, 22, 11, 11, 11, 11], freeze: 4 },
+        { name: "1.4 สายเดินรถ", rows: s4, cols: [28, 10, 10, 11, 11, 11], freeze: 4 },
+        { name: "1.5 รายวัน", rows: s5, cols: [12, 6, 30, 22, 22, 11, 11], freeze: 4 },
         { name: "2 การมาปฏิบัติงาน", rows: s6, cols: [26, 9, 12, 12, 10, 14, 9, 7, 8, 11, 11, 9, 12], freeze: 4 },
       ]);
       pdfReady(blob, `MRTA_รายงานประจำเดือน_${a.slice(0, 7)}.xlsx`, `Excel รายงานประจำเดือน ${label}`);
