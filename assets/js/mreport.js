@@ -217,5 +217,5 @@
     } catch (e) { toast("สร้าง PDF ไม่สำเร็จ: " + errMsg(e)); }
     finally { btn.disabled = false; btn.textContent = txt; }
   }
-  window.mreportPage = mreportPage; window._mreport = { makeBook, paginate, blocksOf, setState: (m, d) => { M = m; DATA = d; } };
+  window.mreportPage = mreportPage; window._mreport = { setMonth: (m) => { M = new Date(m.getFullYear(), m.getMonth(), 1); }, makeBook, paginate, blocksOf, setState: (m, d) => { M = m; DATA = d; } };
 })();

@@ -190,18 +190,22 @@ async function tripReport() {
     <tr class="tr-tot"><td><b>รวม</b></td>${cars.map((c) => `<td class="c num"><b>${(P.byCar[c] || 0).toLocaleString("th-TH")}</b></td>`).join("")}<td class="c num"><b>${P.total.toLocaleString("th-TH")}</b></td></tr></tbody></table></section>` : "";
   main().innerHTML = `<div class="wk"><button id="trPrev" aria-label="เดือนก่อน">‹</button><div>${label}<small>รายงานรอบเดินรถ · 1 – ${days.length} ${MS[trMonth.getMonth()]}</small></div><button id="trNext" aria-label="เดือนถัดไป">›</button></div>
    <section class="sum s4">${cars.map((c, j) => `<div class="tile"><small>${c}</small><b class="num">${pct(sumC[j].ok, sumC[j].plan)}%</b><span>${sumC[j].ok}/${sumC[j].plan} เที่ยว</span></div>`).join("")}</section>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><a class="btn block" id="trPdf" href="#">📄 สร้าง PDF รายงานประจำเดือน</a><button class="btn block" id="trXls">📊 ดาวน์โหลด Excel</button></div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn block pri" id="mbPdf">📘 เล่มรายงานประจำเดือน (PDF มีสารบัญ)</button><button class="btn block" id="mbXls">📗 เล่มรายงานประจำเดือน (Excel)</button></div>
-   <button class="btn block" id="mrRep" style="margin-top:8px">🏛️ รายงานประจำเดือนส่ง รฟม. (ตามแบบเล่ม)</button>
+   <div class="rp-pick"><label for="trKind" class="sr">เลือกรายงาน</label><select id="trKind">
+      <option value="pdf">📄 รายงานรอบเดินรถประจำเดือน (PDF)</option><option value="xls">📊 รายงานรอบเดินรถประจำเดือน (Excel)</option>
+      ${isMgr() ? `<option value="mbPdf">📘 เล่มรายงานประจำเดือน (PDF มีสารบัญ)</option><option value="mbXls">📗 เล่มรายงานประจำเดือน (Excel)</option><option value="mr">🏛️ รายงานประจำเดือนส่ง รฟม. (ตามแบบเล่ม)</option>` : ""}
+    </select><button class="btn pri" id="trGo">สร้าง</button></div>
    <h2>รายวัน <small>รายงานแล้ว/ตามแผน</small></h2><section class="card" style="overflow-x:auto">${tbl}</section>
    <p class="sm">นับเฉพาะเที่ยวที่ถ่ายรูปรายงาน "สแตนด์บายรับออก" · ช้า = บันทึกหลังเวลาออกเกิน ${LATE_MIN} นาที · STC-03 เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช 3 เที่ยว/วัน (08:30 · 11:00 · 13:00)</p>${paxTbl}${paxHTML}`;
   $("trPrev").onclick = () => { trMonth.setMonth(trMonth.getMonth() - 1); tripReport(); };
   $("trNext").onclick = () => { trMonth.setMonth(trMonth.getMonth() + 1); tripReport(); };
-  $("trPdf").onclick = (e) => { e.preventDefault(); tripPdf(label, days, cars, G, sumC, logs, P); };
-  $("trXls").onclick = () => tripExcel(label, a, b, days, cars, qs, logs, G, sumC, P);
-  $("mbPdf").onclick = (e) => window.monthBookPdf(new Date(trMonth), e.currentTarget);
-  $("mbXls").onclick = (e) => window.monthBookXls(new Date(trMonth), e.currentTarget);
-  $("mrRep").onclick = () => window.mrtaReport(new Date(trMonth));
+  $("trGo").onclick = (e) => {
+    const k = $("trKind").value, btn = e.currentTarget;
+    if (k === "pdf") tripPdf(label, days, cars, G, sumC, logs, P);
+    else if (k === "xls") tripExcel(label, a, b, days, cars, qs, logs, G, sumC, P);
+    else if (k === "mbPdf") window.monthBookPdf(new Date(trMonth), btn);
+    else if (k === "mbXls") window.monthBookXls(new Date(trMonth), btn);
+    else if (k === "mr") { if (window._mreport) window._mreport.setMonth(new Date(trMonth)); location.hash = "#mreport"; }
+  };
 }
 
 /* ---------- Excel: monthly trips + passengers (6 sheets, built in the browser — no outside service) ---------- */
