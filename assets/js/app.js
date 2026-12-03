@@ -172,6 +172,7 @@ const SVG = {
   pdf: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 13h5M9.5 16.5h5"/>',
   vehicle: '<rect x="4.5" y="4" width="15" height="13" rx="2.5"/><path d="M4.5 11h15M7.5 20v-3M16.5 20v-3"/>',
   report: '<path d="M4 19h16"/><path d="M6 15l4-5 3 3 5-7"/>',
+  mreport: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7M9 8h3"/>',
   tripreport: '<path d="M4 19h16"/><rect x="6" y="11" width="3" height="6"/><rect x="11" y="7" width="3" height="10"/><rect x="16" y="13" width="3" height="4"/>',
   drivers: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6"/><path d="M15 6.5h5M15 10h5M16.5 13.5h3.5"/>',
   alerts: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
@@ -180,7 +181,7 @@ const SVG = {
 function sideItems() {
   const r = role(), mgr = isMgr(), cust = r === "CUSTOMER", robot = '<img src="assets/img/smartai-96.png?v=2" alt="">';
   const g = [
-    ["ภาพรวม", [["home", "หน้าหลัก"], ["DRIVER", "MAINTENANCE"].includes(r) && ["alerts", "แจ้งเตือน"], mgr && ["agent", "Manager Agent", robot], mgr && ["report", "รายงานการชาร์จไฟฟ้า"], (mgr || cust) && ["tripreport", "รายงานรอบเดินรถ"]]],
+    ["ภาพรวม", [["home", "หน้าหลัก"], ["DRIVER", "MAINTENANCE"].includes(r) && ["alerts", "แจ้งเตือน"], mgr && ["agent", "Manager Agent", robot], mgr && ["report", "รายงานการชาร์จไฟฟ้า"], (mgr || cust) && ["tripreport", "รายงานรอบเดินรถ"], mgr && ["mreport", "รายงานประจำเดือน"]]],
     ["งานประจำวัน", [["trip", "รอบเดินรถ"], !cust && ["inspect", "ตรวจสภาพรถ"], !cust && ["charge", "บันทึกการชาร์จ"], !cust && ["maint", "ซ่อมบำรุง"], !cust && !mgr && ["maint/accident", "แจ้งอุบัติเหตุ", SVG.accident]]],
     ["ข้อมูล", [mgr && ["drivers", "ข้อมูลคนขับ"], ["schedule", "ตารางงาน"], mgr && ["queue", "ปรับตารางเดินรถ"], mgr && ["claims", "การเบิก-จ่ายค่าชาร์จ"], !cust && ["pdf", "ตารางงาน (PDF)"], ["vehicle", "ข้อมูลรถ"]]],
     ["ช่วยเหลือ", [!cust && ["ai", "Smart AI ผู้ช่วย", robot], ["account", "บัญชีผู้ใช้"]]],
@@ -193,7 +194,7 @@ function drawSide() {
     <nav aria-label="เมนูทั้งหมด">${sideItems().map(([h, xs]) => `<p class="sgrp">${h}</p>` + xs.map(([k, l, ico]) => `<a href="#${k}" data-k="${k.split("/")[0]}"${k.includes("/") ? ` data-sub="${k}"` : ""} title="${l}">${ico && ico.startsWith("<img") ? ico : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ico || SVG[k] || ""}</svg>`}<span>${l}</span></a>`).join("")).join("")}</nav>
     <div class="sme"><b>${esc(PROFILE.display_name || PROFILE.username)}</b><span>${ROLE_TH[PROFILE.role] || ""}</span></div>`;
 }
-const PAGES = { home, alerts, schedule, inspect, charge, maint, vehicle, report, account, password, trip: () => window.tripPage(), tripstops: () => window.tripStops(), tripreport: () => window.tripReport(), queue: () => window.queuePage(), claims: () => window.claimsPage(), drivers: () => (window.driversPage ? window.driversPage() : Promise.reject(new Error("โหลดหน้าข้อมูลคนขับไม่สำเร็จ ลองเปิดแอพใหม่"))), ai: () => (window.aiPage ? window.aiPage() : Promise.reject(new Error("โหลด Smart AI ไม่สำเร็จ ลองเปิดแอพใหม่"))), agent: () => (window.agentPage ? window.agentPage() : Promise.reject(new Error("โหลดหน้า Manager Agent ไม่สำเร็จ ลองเปิดแอพใหม่"))), pdf: () => (window.pdfPage ? window.pdfPage() : Promise.reject(new Error("โหลดหน้าเอกสารไม่สำเร็จ ลองเปิดแอพใหม่"))) };
+const PAGES = { home, alerts, schedule, inspect, charge, maint, vehicle, report, account, password, trip: () => window.tripPage(), tripstops: () => window.tripStops(), tripreport: () => window.tripReport(), queue: () => window.queuePage(), claims: () => window.claimsPage(), mreport: () => (window.mreportPage ? window.mreportPage() : Promise.reject(new Error("โหลดหน้ารายงานประจำเดือนไม่สำเร็จ ลองเปิดแอพใหม่"))), drivers: () => (window.driversPage ? window.driversPage() : Promise.reject(new Error("โหลดหน้าข้อมูลคนขับไม่สำเร็จ ลองเปิดแอพใหม่"))), ai: () => (window.aiPage ? window.aiPage() : Promise.reject(new Error("โหลด Smart AI ไม่สำเร็จ ลองเปิดแอพใหม่"))), agent: () => (window.agentPage ? window.agentPage() : Promise.reject(new Error("โหลดหน้า Manager Agent ไม่สำเร็จ ลองเปิดแอพใหม่"))), pdf: () => (window.pdfPage ? window.pdfPage() : Promise.reject(new Error("โหลดหน้าเอกสารไม่สำเร็จ ลองเปิดแอพใหม่"))) };
 const STALE = "\u2063stale";
 function route() {
   $("sheet").hidden = true; $("viewer").hidden = true; // never leave a sheet over a different page
@@ -209,11 +210,11 @@ function route() {
   if (fixedPw && k === "password") k = "account";
   if (!fixedPw && PROFILE.must_change_password && k !== "password") k = "password";
   if (!PAGES[k]) k = "home";
-  if ((k === "report" || k === "agent" || k === "drivers" || k === "queue" || k === "claims") && !isMgr()) k = "home";
+  if ((k === "report" || k === "agent" || k === "drivers" || k === "queue" || k === "claims" || k === "mreport") && !isMgr()) k = "home";
   document.querySelectorAll("#nav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.k === k) || a.setAttribute("aria-current", a.dataset.k === k ? "page" : "false"));
   document.querySelectorAll("#nav a, #side a").forEach((a) => { const on = a.dataset.sub ? raw === a.dataset.sub : a.dataset.k === k && !(k === "maint" && raw.includes("accident") && a.closest("#side") && document.querySelector('#side a[data-sub="maint/accident"]')); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   main().dataset.page = k;
-  $("title").textContent = { home: "Smart Shuttle Bus EV", schedule: "ตารางปฏิบัติงาน", queue: "ปรับตารางเดินรถ", claims: "การเบิก-จ่ายค่าชาร์จ", inspect: "ตรวจสภาพรถก่อนออกรถ", charge: "บันทึกการชาร์จไฟฟ้า", maint: "ประวัติการซ่อมบำรุง", vehicle: "ข้อมูลรถ", report: "รายงานการชาร์จไฟฟ้า", agent: "Manager Agent", alerts: "แจ้งเตือน", ai: "Smart AI ผู้ช่วย", drivers: "ข้อมูลคนขับ", pdf: "ตารางงาน (PDF)", trip: "รายงานรอบเดินรถ", tripstops: "บันทึกผู้โดยสาร", tripreport: "รายงานรอบเดินรถประจำเดือน", account: "บัญชีผู้ใช้", password: "ตั้งรหัสผ่านใหม่" }[k];
+  $("title").textContent = { home: "Smart Shuttle Bus EV", schedule: "ตารางปฏิบัติงาน", queue: "ปรับตารางเดินรถ", claims: "การเบิก-จ่ายค่าชาร์จ", mreport: "รายงานประจำเดือน", inspect: "ตรวจสภาพรถก่อนออกรถ", charge: "บันทึกการชาร์จไฟฟ้า", maint: "ประวัติการซ่อมบำรุง", vehicle: "ข้อมูลรถ", report: "รายงานการชาร์จไฟฟ้า", agent: "Manager Agent", alerts: "แจ้งเตือน", ai: "Smart AI ผู้ช่วย", drivers: "ข้อมูลคนขับ", pdf: "ตารางงาน (PDF)", trip: "รายงานรอบเดินรถ", tripstops: "บันทึกผู้โดยสาร", tripreport: "รายงานรอบเดินรถประจำเดือน", account: "บัญชีผู้ใช้", password: "ตั้งรหัสผ่านใหม่" }[k];
   scrollTo(0, 0);
   loading();
   PAGES[k]().catch((e) => { if (my === route.seq && !(e && e.message === STALE)) main().innerHTML = `<p class="err">${esc(errMsg(e))}</p>`; });

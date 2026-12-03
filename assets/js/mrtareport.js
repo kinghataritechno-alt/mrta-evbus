@@ -219,24 +219,30 @@
     return `<div class="rp"><div class="lg"><img src="assets/img/st-logo-full.png" alt="SMART TERMINAL"><span></span></div><div class="tt">${esc(pg.title)}</div>${tableHTML(pg)}<div class="stamp">${stamp}</div></div>`;
   }
 
-  async function makePdf(R, P, btn) {
-    const stamp = `ข้อมูลจากระบบ MRTA Shuttle ณ ${bk(today())} ${nowHM()} น. · ผู้โดยสารนับเฉพาะคนขึ้นรถ`;
+  /* render a list of pages {html, land} to one PDF (portrait/landscape mixed) */
+  async function renderPages(items, fname, label, btn) {
     let stage;
     try {
-      btn.innerHTML = `<span class="spin"></span> กำลังสร้าง PDF…`;
+      if (btn) btn.innerHTML = `<span class="spin"></span> กำลังสร้าง PDF…`;
       stage = document.createElement("div"); stage.style.cssText = "position:fixed;left:-20000px;top:0;width:1123px;background:#fff";
-      stage.innerHTML = CSS + P.map((pg) => { const w = pg.land ? 1123 : 794, h = pg.land ? 794 : 1123; return `<div class="doc" style="width:${w}px"><section class="dpg" style="width:${w}px;height:${h}px;margin:0;box-shadow:none;padding:22px ${pg.land ? 30 : 34}px 30px">${pageHTML(pg, stamp)}</section></div>`; }).join("");
+      stage.innerHTML = items.map((it) => { const w = it.land ? 1123 : 794, h = it.land ? 794 : 1123; return `<div class="doc" style="width:${w}px">${CSS}<section class="dpg" style="width:${w}px;height:${h}px;margin:0;box-shadow:none;padding:${it.pad || `22px ${it.land ? 30 : 34}px 30px`};position:relative;overflow:hidden">${it.html}</section></div>`; }).join("");
       document.body.appendChild(stage);
       if (document.fonts?.ready) await document.fonts.ready;
+      await Promise.all([...stage.querySelectorAll("img")].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
       const els = [...stage.querySelectorAll(":scope > .doc")]; let wk = null;
-      P.forEach((pg, i) => {
-        const w = pg.land ? 1123 : 794, h = pg.land ? 794 : 1123, ori = pg.land ? "landscape" : "portrait";
+      items.forEach((it, i) => {
+        const w = it.land ? 1123 : 794, h = it.land ? 794 : 1123, ori = it.land ? "landscape" : "portrait";
         const opt = { margin: 0, image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: Math.max(w, window.innerWidth), scrollX: 0, scrollY: 0 }, jsPDF: { unit: "px", format: [w, h], orientation: ori, hotfixes: ["px_scaling"] }, pagebreak: { mode: [] } };
         wk = i === 0 ? html2pdf().set(opt).from(els[i]).toPdf() : wk.set(opt).get("pdf").then((pdf) => pdf.addPage([w, h], ori)).from(els[i]).toContainer().toCanvas().toPdf();
       });
       const blob = await wk.outputPdf("blob");
-      pdfReady(blob, `MRTA_รายงานรฟม_${R.a.slice(0, 7)}.pdf`, `รายงานประจำเดือนส่ง รฟม. ${R.label}`);
+      pdfReady(blob, fname, label);
     } finally { if (stage) stage.remove(); }
+  }
+  const stampOf = () => `ข้อมูลจากระบบ MRTA Shuttle ณ ${bk(today())} ${nowHM()} น. · ผู้โดยสารนับเฉพาะคนขึ้นรถ`;
+  async function makePdf(R, P, btn) {
+    const stamp = stampOf();
+    await renderPages(P.map((pg) => ({ html: pageHTML(pg, stamp), land: pg.land })), `MRTA_รายงานรฟม_${R.a.slice(0, 7)}.pdf`, `รายงานประจำเดือนส่ง รฟม. ${R.label}`, btn);
   }
 
   function makeXls(R, P) {
@@ -283,5 +289,5 @@
     };
     $("mrPdf").onclick = (e) => go("pdf", e.currentTarget); $("mrXls").onclick = (e) => go("xls", e.currentTarget);
   }
-  window.mrtaReport = mrtaReport; window._mrtaBuild = { collect, build, pageHTML, CSS };
+  window.mrtaReport = mrtaReport; window._mrtaBuild = { collect, build, pageHTML, CSS, renderPages, makeXls, stampOf, dutyHTML };
 })();
