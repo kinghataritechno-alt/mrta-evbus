@@ -128,10 +128,11 @@
 
   /* ---------- PDF ---------- */
 
-  /* ธีมสีประจำเดือน (ไม่ซ้ำกันทั้ง 12 เดือน) [สีหลัก, สีเน้น] — พ.ย. = น้ำเงินตามแบบอ้างอิง */
-  const THEMES = [["#7b3f2a", "#2a9d8f"], ["#b0263b", "#f0b429"], ["#0f7a6c", "#f28c28"], ["#c9561a", "#1f4e79"], ["#3d7a24", "#e0a526"], ["#5a2d91", "#f07c1f"],
-    ["#0b6e99", "#f4a259"], ["#a87512", "#1d3557"], ["#a0236e", "#f2a541"], ["#1d3557", "#e76f51"], ["#2747a8", "#f2a33a"], ["#37474f", "#d4a017"]];
+  /* ธีมสีประจำเดือน (ไม่ซ้ำกันทั้ง 12 เดือน) [สีหลักโทนเข้ม, สีทอง/เน้น] — พ.ย. = กรมท่า-ทอง ตามแบบอ้างอิง */
+  const THEMES = [["#4a2418", "#d4a24c"], ["#5c1224", "#d9b25f"], ["#0b3d3a", "#e0a84a"], ["#5a2a0e", "#e8c06a"], ["#1f3d14", "#c9a227"], ["#2e1650", "#d4af37"],
+    ["#0a3550", "#f0b35a"], ["#3b3006", "#e6c15a"], ["#4f0d33", "#e0b04c"], ["#1b1f3b", "#c7a34a"], ["#13294b", "#c9a227"], ["#1f2a30", "#b8902f"]];
   const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), toHex = (a) => "#" + a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  const rgba = (h, a) => `rgba(${hx(h).join(",")},${a})`;
   const mix = (h, t) => toHex(hx(h).map((v) => v + (255 - v) * t)), dark = (h, t) => toHex(hx(h).map((v) => v * (1 - t)));
   function themed(html, m) {
     const [P, A] = THEMES[m.getMonth()];
@@ -202,6 +203,47 @@
     .cv3 .bt{position:absolute;left:52px;right:44px;bottom:70px;display:flex;justify-content:space-between;align-items:center}
     .cv3 .bt span{font-size:14px;color:#4a2c8c;font-weight:600}.cv3 .bt img{height:64px}
     .cv3 .bar{position:absolute;left:0;bottom:0;width:30%;height:5px;background:#4a2c8c}
+
+    .tab{position:absolute;left:0;top:0;width:100px;height:58px;overflow:hidden}.tab i{position:absolute;left:-34px;top:0;width:118px;height:58px;background:#4a2c8c;transform:skewX(-20deg)}
+    .tab span{position:absolute;left:28px;top:11px;font-size:25px;font-weight:700;color:#f07c1f;font-family:"Anuphan",sans-serif}
+    .rh{position:absolute;right:34px;top:22px;font-size:10px;color:#8a879b;letter-spacing:.5px;font-family:"Anuphan",sans-serif}
+    .fco{position:absolute;left:34px;bottom:22px;font-size:9.5px;color:#8a879b;font-family:"Anuphan",sans-serif}
+    .cor{position:absolute;right:0;bottom:0;width:330px;height:120px;overflow:hidden}
+    .cor .a{position:absolute;right:-60px;bottom:-70px;width:470px;height:100px;background:#4a2c8c;transform:rotate(-13deg);transform-origin:100% 100%}
+    .cor .b{position:absolute;right:-50px;bottom:24px;width:470px;height:10px;background:#f07c1f;transform:rotate(-13deg);transform-origin:100% 100%}
+    .cor img{position:absolute;right:18px;bottom:8px;height:42px}
+    .bk .op2{margin:4px 0 18px}.bk .op2 .k{display:inline-block;background:#f07c1f;color:#fff;font-size:11px;font-weight:700;letter-spacing:1px;padding:2px 10px;margin-bottom:8px}
+    .bk .op2 h1{margin:0;font-size:31px;line-height:1.25;font-weight:700}.bk .op2 h1 span{display:block;color:#4a2c8c}.bk .op2 h1 em{display:block;font-style:normal;color:#f07c1f}
+    .bk .op2 .ln{width:70px;height:4px;background:#4a2c8c;margin-top:12px}
+    .cv4{position:absolute;inset:0;overflow:hidden;background:#4a2c8c;font-family:"Anuphan",sans-serif}
+    .cv4 .ph{position:absolute;inset:0;background:#333 center/cover no-repeat}.cv4 .ov{position:absolute;inset:0}
+    .cv4 .lg{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#fff;border-radius:12px;padding:10px 18px;display:flex;gap:14px;align-items:center}
+    .cv4 .lg img{height:54px}.cv4 .lg i{width:1px;height:46px;background:#ddd}
+    .cv4 .tx{position:absolute;left:58px;top:250px;width:560px;color:#fff}
+    .cv4 .tx .k{font-size:13px;letter-spacing:5px;color:#f07c1f;font-weight:700}
+    .cv4 .tx h1{margin:4px 0 0;font-size:70px;line-height:1.12;font-weight:700;color:#fff}.cv4 .tx h1 em{display:block;font-style:normal;color:#f07c1f}
+    .cv4 .tx .mo{font-size:34px;font-weight:600;margin-top:8px;color:#fff}.cv4 .tx .tg{font-size:17px;font-weight:600;margin-top:16px;color:#fff}
+    .cv4 .tx .pj{font-size:13px;line-height:1.65;margin-top:6px;color:#e8e8ee}
+    .cv4 .co{position:absolute;right:0;bottom:0;width:794px;height:300px;overflow:hidden}
+    .cv4 .co .w{position:absolute;right:-80px;bottom:92px;width:900px;height:10px;background:#fff;transform:rotate(-20deg);transform-origin:100% 100%}
+    .cv4 .co .g{position:absolute;right:-80px;bottom:34px;width:900px;height:44px;background:#f07c1f;transform:rotate(-20deg);transform-origin:100% 100%}
+    .cv4 .co .n{position:absolute;right:-80px;bottom:-140px;width:900px;height:160px;background:#4a2c8c;transform:rotate(-20deg);transform-origin:100% 100%}
+    .cv4 .ft{position:absolute;left:58px;bottom:40px;font-size:12px;color:#fff;line-height:1.6}.cv4 .ft b{color:#f07c1f}
+    .bc{position:absolute;inset:0;background:#4a2c8c;overflow:hidden;font-family:"Anuphan",sans-serif;color:#fff;text-align:center}
+    .bc .lg{position:absolute;left:50%;top:380px;transform:translateX(-50%);background:#fff;border-radius:14px;padding:14px 24px;display:flex;gap:18px;align-items:center}.bc .lg img{height:80px}.bc .lg i{width:1px;height:66px;background:#ddd}
+    .bc .nm{position:absolute;left:0;right:0;top:530px;font-size:22px;font-weight:700}.bc .sb{position:absolute;left:0;right:0;top:568px;font-size:14px;color:#f07c1f;letter-spacing:2px;font-weight:600}
+    .bc .ds{position:absolute;left:0;right:0;top:610px;font-size:13px;color:#d8dbe6;line-height:1.7}
+    .bc .co{position:absolute;left:0;top:0;width:794px;height:260px;overflow:hidden}
+    .bc .co .g{position:absolute;left:-80px;top:40px;width:900px;height:22px;background:#f07c1f;transform:rotate(-14deg);transform-origin:0 0}
+    .bc .co .w{position:absolute;left:-80px;top:76px;width:900px;height:6px;background:#fff;transform:rotate(-14deg);transform-origin:0 0}
+    .tc2{position:absolute;inset:0;padding:78px 64px 0 64px;font-family:"Anuphan",sans-serif}
+    .tc2 h1{margin:0;font-size:36px;font-weight:700;color:#4a2c8c;line-height:1.2}.tc2 h1 em{font-style:normal;color:#f07c1f;margin-left:10px}
+    .tc2 .mo{font-size:13px;color:#8a879b;margin:4px 0 22px}
+    .tc2 .tr2{display:flex;align-items:center;gap:12px;padding:5px 0;font-size:12.5px;color:#3c3a4d}.tc2 .tr2 .t{flex:1}.tc2 .tr2 .p{font-weight:700;color:#4a2c8c;min-width:28px;text-align:right}
+    .tc2 .tr2 .b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 4px;font-size:11.5px;font-weight:700}
+    .tc2 .tr2.l1{padding-top:12px;font-size:15px;font-weight:700;color:#4a2c8c}.tc2 .tr2.l1 .b{background:#f07c1f;color:#fff}
+    .tc2 .tr2.l2 .b{border:1.5px solid #f07c1f;color:#f07c1f;background:#fff}.tc2 .tr2.l2{padding-left:10px}
+    .tc2 .tr2.l3{padding-left:56px;font-size:11.5px;color:#6b6880}.tc2 .tr2.l3 .p{font-weight:600}
     .tc{position:absolute;inset:0;display:flex}
     .tc .side{width:270px;background:#efe9fb;color:#4a2c8c;padding:60px 30px;position:relative}.tc .side .cap{width:60px;height:4px;background:#f07c1f;margin-bottom:16px}
     .tc .side h1{position:absolute;left:30px;bottom:110px;font-size:58px;margin:0;line-height:1.1;color:#4a2c8c;font-weight:700}.tc .side .en{position:absolute;left:32px;bottom:86px;font-size:12px;letter-spacing:6px;color:#f07c1f;font-weight:600}
@@ -226,7 +268,7 @@
     return B;
   }
   async function paginate(blocks) {
-    const H = 1123 - 86 - 70, box = document.createElement("div");
+    const H = 1123 - 84 - 110, box = document.createElement("div");
     box.style.cssText = "position:fixed;left:-30000px;top:0;width:726px;background:#fff"; box.innerHTML = BCSS + `<div class="bk" id="mrMeasure"></div>`; document.body.appendChild(box);
     const m = box.querySelector("#mrMeasure"), pages = []; let cur = [], used = 0;
     try {
@@ -247,8 +289,8 @@
     .db{font-family:"Anuphan","IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
     .db .hd .k{font-size:11px;letter-spacing:3px;color:#f07c1f;font-weight:700}.db .hd h2{font-size:21px;color:#4a2c8c;margin:2px 0 2px;font-weight:700;line-height:1.35}.db .hd p{margin:0 0 14px;color:#6b6880;font-size:12px}
     .db .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
-    .db .kt{background:#f7f5fc;border-radius:10px;padding:10px 12px;border-top:3px solid #4a2c8c}.db .kt.o{border-top-color:#f07c1f}
-    .db .kt span{display:block;font-size:11px;color:#6b6880;line-height:1.35}.db .kt b{display:block;font-size:26px;color:#1d1b2e;font-weight:700;line-height:1.25}.db .kt small{font-size:10.5px;color:#6b6880}
+    .db .kt{background:#4a2c8c;border-radius:4px;padding:10px 12px;border:1.5px solid #f07c1f}.db .kt.o{background:#fff;border-color:#4a2c8c}.db .kt.o span,.db .kt.o small{color:#6b6880}.db .kt.o b{color:#4a2c8c}
+    .db .kt span{display:block;font-size:11px;color:#d9cff5;line-height:1.35}.db .kt b{display:block;font-size:26px;color:#fff;font-weight:700;line-height:1.25}.db .kt small{font-size:10.5px;color:#f07c1f}
     .db .pn{border:1px solid #e3def0;border-radius:10px;padding:12px 14px 10px;margin-bottom:14px}.db .pn h4{margin:0 0 8px;font-size:13px;color:#4a2c8c}
     .db .lg{font-size:10px;color:#6b6880;margin-top:4px}.db .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
     .db .cc{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid #cfc8e3;position:relative}
@@ -343,16 +385,19 @@
       const paths = ["cover", "s11", "s21", "s23"].filter((k) => sel.has(k)).flatMap((k) => DATA[k].imgs.map((x) => x.p)), S = await signed(paths), U = {};
       await Promise.all(paths.map(async (p) => { if (S[p]) try { U[p] = await dataURL(S[p]); } catch (e) {} }));
       const L = mLabel(M), toc = [], items = [], stamp = X.stampOf(), FIG = { n: 0 };
-      const dashPage = (pg, no) => { const h = dashboard(pg, R, no); if (h) items.push({ html: `<div class="arh"><b>รายงานประจำเดือน ${esc(L)}</b><span>MRTA Shuttle Bus · โครงการ Feeder</span></div>${h}<div class="arf"><span>บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span class="pn">%%PG%%</span></div>`, pad: "80px 34px 70px", ar: true }); };
+      const opener = (t) => { const n = String(parseInt(t, 10)).padStart(2, "0"), x = t.replace(/^\d+\.\s*/, "");
+        const [a, b] = /^การดำเนินงานประจำเดือน/.test(x) ? ["การดำเนินงาน", x.replace(/^การดำเนินงาน/, "")] : /^รายงานผล/.test(x) ? ["รายงาน", x.replace(/^รายงาน/, "")] : [x, ""];
+        return `<div class="op2"><div class="k">หมวดที่ ${n}</div><h1><span>${esc(a)}</span>${b ? `<em>${esc(b)}</em>` : ""}</h1><div class="ln"></div></div>`; };
+      const dashPage = (pg, no) => { const h = dashboard(pg, R, no); if (h) items.push({ html: `<div class="tab"><i></i><span>%%PG%%</span></div><div class="rh">รายงานประจำเดือน ${esc(L)} · MRTA Shuttle Bus</div>${h}<div class="fco">บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div><div class="cor"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`, pad: "78px 34px 110px", ar: true }); };
       // flowing sections (1.1, 2.1) before tables; (2.3, 2.4) after tables
       const flow = async (parts) => {
         const blocks = [];
-        parts.forEach(([k, heads]) => { heads.forEach(([lvl, t, mark], j) => blocks.push({ h: lvl === 1 ? `<div class="op"><div class="no">${String(parseInt(t, 10)).padStart(2, "0")}</div><h1>${esc(t.replace(/^\d+\.\s*/, ""))}</h1></div>` : `<h2>${esc(t)}</h2>`, keep: true, brk: j === 0, mark: mark ? (toc.push(mark), mark) : null }));
+        parts.forEach(([k, heads]) => { heads.forEach(([lvl, t, mark], j) => blocks.push({ h: lvl === 1 ? opener(t) : `<h2>${esc(t)}</h2>`, keep: true, brk: j === 0, mark: mark ? (toc.push(mark), mark) : null }));
           if (k === "s24") DATA.s24.forEach((x, i) => { const mk = { t: `2.4.${i + 1} ${x.t}`, lvl: 3 }; toc.push(mk); blocks.push({ h: `<div class="iss"><h3>2.4.${i + 1} ${esc(x.t)}</h3><p>${esc(x.d)}</p><div class="fx">แนวทางแก้ไข</div><p>${esc(x.f)}</p></div>`, mark: mk }); });
           else blocks.push(...blocksOf(k, DATA[k], U, FIG)); });
         const pages = await paginate(blocks), base = items.length;
         blocks.forEach((b) => { if (b.mark) b.mark.idx = base + b.mark.page; });
-        pages.forEach((pg) => items.push({ html: `<div class="arh"><b>รายงานประจำเดือน ${esc(L)}</b><span>MRTA Shuttle Bus · โครงการ Feeder</span></div><div class="bk">${pg.map((b) => b.h).join("")}</div><div class="arf"><span>บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span class="pn">%%PG%%</span></div>`, pad: "86px 34px 70px", ar: true }));
+        pages.forEach((pg) => items.push({ html: `<div class="tab"><i></i><span>%%PG%%</span></div><div class="rh">รายงานประจำเดือน ${esc(L)} · MRTA Shuttle Bus</div><div class="bk">${pg.map((b) => b.h).join("")}</div><div class="fco">บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div><div class="cor"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`, pad: "84px 34px 110px", ar: true }));
       };
       const first = [];
       if (sel.has("s11")) first.push(["s11", [[1, `1. การดำเนินงานประจำเดือน ${L}`, { t: `1. การดำเนินงานประจำเดือน ${L}`, lvl: 1 }], [2, "1.1 เส้นทางและตารางเดินรถ", { t: "1.1 เส้นทางและตารางเดินรถ", lvl: 2 }]]]);
@@ -372,16 +417,18 @@
       // front matter, page numbers
       const front = [];
       if (sel.has("cover")) { const c = DATA.cover.imgs[0], ph = (c && U[c.p]) || "assets/img/report/bus-front.jpg";
-        front.push({ html: `<div class="cv2"><div class="ph" style="background-image:url('${ph}')"></div><div class="c1"></div><div class="c2"></div>
+        const P0 = THEMES[M.getMonth()][0], ov = `linear-gradient(180deg,${rgba(P0, 0.95)} 0%,${rgba(P0, 0.82)} 36%,${rgba(P0, 0.35)} 62%,${rgba(P0, 0.55)} 80%,${rgba(P0, 0.9)} 100%)`;
+        front.push({ html: `<div class="cv4"><div class="ph" style="background-image:url('${ph}')"></div><div class="ov" style="background:${ov}"></div>
           <div class="lg"><img src="assets/img/report/mrta-logo.png" alt=""><i></i><img src="assets/img/report/st-logo.png" alt=""></div>
-          <div class="tx"><div class="yr">${esc(L)}</div><h1>รายงาน<br>ประจำเดือน</h1><div class="en">MONTHLY REPORT</div><p>โครงการเช่ารถบัสไฟฟ้า พร้อมพนักงานขับรถ<br>โครงการจัดระบบขนส่งมวลชนรอง<br>เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</p></div>
-          <div class="ft"><span>บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span>MRTA Shuttle Bus Service</span><span>เสนอ การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย</span></div></div>`, pad: "0", nono: true });
-        front.push({ html: `<div class="cv3"><div class="blk"><div class="p1" style="background-image:url('assets/img/report/bus-front.jpg')"></div><div class="p2" style="background-image:url('assets/img/report/bus-side.jpg')"></div><div class="p3"></div>
-          <div class="url">MRTA SHUTTLE BUS · ${esc(L)}</div><div class="tx"><h2>เชื่อมต่อทุกการเดินทาง<br>ด้วยรถบัสไฟฟ้า</h2><p>รถบริการรับ-ส่ง เชื่อมต่อสถานีรถไฟฟ้า<br>บริการสะดวก รวดเร็ว ปลอดภัย</p></div></div>
-          <div class="bt"><span>ผู้รับจ้างให้บริการเดินรถ บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><img src="assets/img/report/st-logo.png" alt=""></div><div class="bar"></div></div>`, pad: "0", nono: true }); }
+          <div class="tx"><div class="k">MONTHLY REPORT</div><h1>รายงาน<em>ประจำเดือน</em></h1><div class="mo">${esc(L)}</div><div class="tg">เชื่อมต่อทุกการเดินทาง ด้วยรถบัสไฟฟ้า</div>
+          <div class="pj">โครงการเช่ารถบัสไฟฟ้า พร้อมพนักงานขับรถ<br>โครงการจัดระบบขนส่งมวลชนรอง เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</div></div>
+          <div class="co"><i class="n"></i><i class="g"></i><i class="w"></i></div><div class="ft"><b>เสนอ</b> การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย<br><b>จัดทำโดย</b> บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div></div>`, pad: "0", nono: true }); }
       const tocAt = sel.has("toc") ? front.length : -1; if (sel.has("toc")) front.push({ html: "", pad: "0", nono: true });
       const off = front.length, all = front.concat(items);
-      if (tocAt >= 0) all[tocAt].html = `<div class="tc"><div class="side"><div class="cap"></div><div class="mo">รายงานประจำเดือน<br>${esc(L)}</div><h1>สารบัญ</h1><div class="en">CONTENTS</div></div><div class="list">${toc.map((x) => { const m = x.lvl === 1 && /^(\d+)\.\s*(.*)$/.exec(x.t); return `<div class="tcr l${x.lvl}">${m ? `<span class="no">${m[1].padStart(2, "0")}</span><span class="t">${esc(m[2])}</span>` : `<span class="t">${esc(x.t)}</span>`}<span class="p">${x.idx + off + 1}</span></div>`; }).join("") || "–"}</div></div>`;
+      if (tocAt >= 0) all[tocAt].html = `<div class="tc2"><h1>สารบัญ<em>CONTENTS</em></h1><div class="mo">รายงานประจำเดือน ${esc(L)}</div>${toc.map((x) => { const m = /^([\d.]+)\s+(.*)$/.exec(x.t), no = m ? (x.lvl === 1 ? m[1].replace(/\.$/, "").padStart(2, "0") : m[1]) : "", tt = m ? m[2] : x.t;
+        return `<div class="tr2 l${x.lvl}">${x.lvl < 3 ? `<span class="b">${esc(no)}</span><span class="t">${esc(tt)}</span>` : `<span class="t">${esc(x.t)}</span>`}<span class="p">${x.idx + off + 1}</span></div>`; }).join("") || "–"}</div><div class="cor"><i class="a"></i><i class="b"></i><img src="assets/img/report/st-logo.png" alt=""></div>`;
+      if (sel.has("cover")) all.push({ html: `<div class="bc"><div class="co"><i class="g"></i><i class="w"></i></div><div class="lg"><img src="assets/img/report/mrta-logo.png" alt=""><i></i><img src="assets/img/report/st-logo.png" alt=""></div>
+        <div class="nm">บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div><div class="sb">SMART TERMINAL CORPORATION CO., LTD.</div><div class="ds">ผู้รับจ้างให้บริการเดินรถ MRTA Shuttle Bus<br>โครงการจัดระบบขนส่งมวลชนรอง เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</div></div>`, pad: "0", nono: true });
       all.forEach((it, i) => { it.html = themed(BCSS, M) + themed(it.ar ? it.html.replace("%%PG%%", i + 1) : it.nono ? it.html : `${it.html}<div class="pgno">${i + 1}</div>`, M); });
       if (!all.length) { toast("ไม่มีหัวข้อที่เลือก"); return; }
       const one = sel.size === 1 ? SECS.find((x) => sel.has(x[0]))[1].split(" ")[0] : sel.size === SECS.length ? "ทั้งเล่ม" : "เลือกหัวข้อ";
