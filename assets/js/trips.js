@@ -192,6 +192,7 @@ async function tripReport() {
    <section class="sum s4">${cars.map((c, j) => `<div class="tile"><small>${c}</small><b class="num">${pct(sumC[j].ok, sumC[j].plan)}%</b><span>${sumC[j].ok}/${sumC[j].plan} เที่ยว</span></div>`).join("")}</section>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><a class="btn block" id="trPdf" href="#">📄 สร้าง PDF รายงานประจำเดือน</a><button class="btn block" id="trXls">📊 ดาวน์โหลด Excel</button></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn block pri" id="mbPdf">📘 เล่มรายงานประจำเดือน (PDF มีสารบัญ)</button><button class="btn block" id="mbXls">📗 เล่มรายงานประจำเดือน (Excel)</button></div>
+   <button class="btn block" id="mrRep" style="margin-top:8px">🏛️ รายงานประจำเดือนส่ง รฟม. (ตามแบบเล่ม)</button>
    <h2>รายวัน <small>รายงานแล้ว/ตามแผน</small></h2><section class="card" style="overflow-x:auto">${tbl}</section>
    <p class="sm">นับเฉพาะเที่ยวที่ถ่ายรูปรายงาน "สแตนด์บายรับออก" · ช้า = บันทึกหลังเวลาออกเกิน ${LATE_MIN} นาที · STC-03 สายศิริราช 3 เที่ยว/วัน (08:30 · 11:00 · 13:00)</p>${paxTbl}${paxHTML}`;
   $("trPrev").onclick = () => { trMonth.setMonth(trMonth.getMonth() - 1); tripReport(); };
@@ -200,6 +201,7 @@ async function tripReport() {
   $("trXls").onclick = () => tripExcel(label, a, b, days, cars, qs, logs, G, sumC, P);
   $("mbPdf").onclick = (e) => window.monthBookPdf(new Date(trMonth), e.currentTarget);
   $("mbXls").onclick = (e) => window.monthBookXls(new Date(trMonth), e.currentTarget);
+  $("mrRep").onclick = () => window.mrtaReport(new Date(trMonth));
 }
 
 /* ---------- Excel: monthly trips + passengers (6 sheets, built in the browser — no outside service) ---------- */
