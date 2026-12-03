@@ -225,11 +225,11 @@ async function tripExcel(label, a, b, days, cars, qs, logs, G, sumC, P) {
        [`ช้า = รายงานหลังเวลาออกตามตารางเกิน ${LATE_MIN} นาที · ผู้โดยสารนับเฉพาะคนขึ้นรถ · STC-03 เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช 3 เที่ยว/วัน`]]);
     // 2) daily trips
     const s2 = title(`รายวัน: เที่ยวที่รายงานแล้ว / ตามแผน · ${label}`).concat([[H("วันที่"), H("วัน"), ...cars.flatMap((c) => [H(`${c} รายงาน`), H(`${c} แผน`), H(`${c} ช้า`)]), H("รวม รายงาน"), H("รวม แผน")]],
-      days.map((d, i) => { const r = G[i]; return [dDate(d), DOW[dObj(d).getDay()], ...r.flatMap((x) => (!x ? ["จอด", "", ""] : x.future ? ["", `แผน ${x.full}`, ""] : [I(x.ok), I(x.plan), I(x.late)])), BI(r.reduce((s3, x) => s3 + (x ? x.ok : 0), 0)), BI(r.reduce((s3, x) => s3 + (x ? x.plan : 0), 0))]; }),
+      days.map((d, i) => { const r = G[i]; return [dDate(d), DOWL[dObj(d).getDay()], ...r.flatMap((x) => (!x ? ["จอด", "", ""] : x.future ? ["", `แผน ${x.full}`, ""] : [I(x.ok), I(x.plan), I(x.late)])), BI(r.reduce((s3, x) => s3 + (x ? x.ok : 0), 0)), BI(r.reduce((s3, x) => s3 + (x ? x.plan : 0), 0))]; }),
       [[B("รวม"), "", ...sumC.flatMap((x) => [BI(x.ok), BI(x.plan), BI(x.late)]), BI(tot.ok), BI(tot.plan)]]);
     // 3) daily passengers
     const s3 = title(`รายวัน: ผู้โดยสารขึ้น (คน) · ${label}`).concat([[H("วันที่"), H("วัน"), ...cars.map(H), H("เส้นทางสถานีศูนย์วัฒนธรรม - สถานี รฟม."), H("เส้นทางสถานี รฟม. - สถานีศูนย์วัฒนธรรม"), H("เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช"), H("รวม")]],
-      days.map((d) => { const v = cars.map((c) => (P && P.byDay[d]?.[c]) || 0), dd = (P && P.byDayDir[d]) || {}, all = v.reduce((x, y) => x + y, 0); return [dDate(d), DOW[dObj(d).getDay()], ...v.map(I), I(dd.CC), I(dd.LOT), I(dd.R2), BI(all)]; }),
+      days.map((d) => { const v = cars.map((c) => (P && P.byDay[d]?.[c]) || 0), dd = (P && P.byDayDir[d]) || {}, all = v.reduce((x, y) => x + y, 0); return [dDate(d), DOWL[dObj(d).getDay()], ...v.map(I), I(dd.CC), I(dd.LOT), I(dd.R2), BI(all)]; }),
       [[B("รวม"), "", ...cars.map((c) => BI((P && P.byCar[c]) || 0)), ...["CC", "LOT", "R2"].map((k) => BI(P ? Object.values(P.byDayDir).reduce((t, x) => t + (x[k] || 0), 0) : 0)), BI((P && P.total) || 0)]]);
     // 4) every planned trip
     const now = minsOf(nowHM()), rows4 = [];
@@ -266,7 +266,7 @@ async function tripPdf(label, days, cars, G, sumC, logs, P) {
   const foot = (p, n) => `<footer class="df"><span>ข้อมูลจากระบบ ณ ${bk(today())} ${nowHM()} น. · เที่ยวตามแผนจากคิวรถประจำวัน</span><span>หน้า ${p}/${n}</span></footer>`;
   const cards = cars.map((c, j) => `<div class="dcard" style="--c:${VHEX[c]}"><b>${c}</b><span>ทะเบียน ${VPLATE[c]}</span><strong>${pct(sumC[j].ok, sumC[j].plan)}%</strong><span>${sumC[j].ok}/${sumC[j].plan} เที่ยว · ${sumC[j].days} วัน</span></div>`).join("");
   const tot = sumC.reduce((s, x) => ({ ok: s.ok + x.ok, plan: s.plan + x.plan, late: s.late + x.late, can: s.can + x.can }), { ok: 0, plan: 0, late: 0, can: 0 });
-  const rows = days.map((d, i) => `<tr class="${dObj(d).getDay() % 6 === 0 ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOW[dObj(d).getDay()]}</td>${G[i].map((x) => `<td class="cc">${!x ? `<span class="pk">จอด</span>` : x.future ? `<span class="pk">แผน ${x.full}</span>` : `<b>${x.ok}</b>/${x.plan}${x.late ? ` · ช้า ${x.late}` : ""}${x.can ? ` · ยกเลิก ${x.can}` : ""}`}</td>`).join("")}</tr>`).join("");
+  const rows = days.map((d, i) => `<tr class="${dObj(d).getDay() % 6 === 0 ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOWL[dObj(d).getDay()]}</td>${G[i].map((x) => `<td class="cc">${!x ? `<span class="pk">จอด</span>` : x.future ? `<span class="pk">แผน ${x.full}</span>` : `<b>${x.ok}</b>/${x.plan}${x.late ? ` · ช้า ${x.late}` : ""}${x.can ? ` · ยกเลิก ${x.can}` : ""}`}</td>`).join("")}</tr>`).join("");
   const p1 = `${head}<div class="dcards">${cards}</div>
     <h2>สรุปทั้งเดือน</h2><table class="dst"><thead><tr><th>รถ</th><th class="r">วันให้บริการ</th><th class="r">ตามแผน</th><th class="r">รายงานแล้ว</th><th class="r">ร้อยละ</th><th class="r">ช้า</th><th class="r">ยกเลิก</th><th class="r">ไม่รายงาน</th></tr></thead><tbody>
     ${cars.map((c, j) => { const x = sumC[j]; return `<tr><td>${c}</td><td class="r">${x.days}</td><td class="r">${x.plan}</td><td class="r">${x.ok}</td><td class="r">${pct(x.ok, x.plan)}</td><td class="r">${x.late}</td><td class="r">${x.can}</td><td class="r">${Math.max(0, x.plan - x.ok - x.can)}</td></tr>`; }).join("")}
@@ -277,7 +277,7 @@ async function tripPdf(label, days, cars, G, sumC, logs, P) {
   let p2 = "";
   if (P && P.n) {
     const times = Object.keys(P.byTime).sort();
-    const dayRows = days.map((d) => `<tr class="${dObj(d).getDay() % 6 === 0 ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOW[dObj(d).getDay()]}</td>${cars.map((c) => `<td class="r">${P.byDay[d]?.[c] ?? "–"}</td>`).join("")}<td class="r"><b>${cars.reduce((s, c) => s + (P.byDay[d]?.[c] || 0), 0) || "–"}</b></td></tr>`).join("");
+    const dayRows = days.map((d) => `<tr class="${dObj(d).getDay() % 6 === 0 ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOWL[dObj(d).getDay()]}</td>${cars.map((c) => `<td class="r">${P.byDay[d]?.[c] ?? "–"}</td>`).join("")}<td class="r"><b>${cars.reduce((s, c) => s + (P.byDay[d]?.[c] || 0), 0) || "–"}</b></td></tr>`).join("");
     const stopRows = stopOrder(P.byStop).map(([k, n]) => { const [d, st] = k.split("|"); return `<tr><td>${{ CC: "เส้นทางสถานีศูนย์วัฒนธรรม - สถานี รฟม.", LOT: "เส้นทางสถานี รฟม. - สถานีศูนย์วัฒนธรรม", R2: "เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช" }[d]}</td><td>${esc(st)}</td><td class="r">${n}</td></tr>`; }).join("");
     const timeRows = times.map((t) => `<tr><td>${t}</td>${["STC-01", "STC-02", "STC-04"].map((c) => `<td class="r">${P.byTime[t][c] || 0}</td>`).join("")}<td class="r"><b>${Object.values(P.byTime[t]).reduce((x, y) => x + y, 0)}</b></td></tr>`).join("");
     p2 = `${head}<div class="dcards">${cars.map((c) => `<div class="dcard" style="--c:${VHEX[c]}"><b>${c}</b><span>ผู้โดยสารขึ้น</span><strong>${(P.byCar[c] || 0).toLocaleString("th-TH")}</strong><span>คน/เดือน</span></div>`).join("")}</div>

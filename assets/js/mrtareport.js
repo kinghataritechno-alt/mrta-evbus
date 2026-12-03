@@ -9,6 +9,15 @@
   const R2A = ["รฟม. สำนักงานใหญ่", "รพ.ศิริราช", "ตรงข้าม The Most อิสรภาพ", "ตรงข้าม dBura อิสรภาพ", "MRT อิสรภาพ"];
   const R2B = ["MRT อิสรภาพ", "ตรงข้ามวัดอรุณราชวราราม", "ตรงข้าม รพ.ศิริราช", "ซอยอรุณอมรินทร์ 53 (ลุมพินีคอนโด)", "หอพักเจ้าพระยา (ศิริราช)", "รพ.ศิริราช (วงเวียน)", "ตรงข้าม The Most อิสรภาพ", "ตรงข้าม dBura อิสรภาพ"];
   const R2ALL = [...new Set([...R2A, ...R2B])];
+  /* หัวคอลัมน์: ตัดบรรทัดตามคำ ไม่ตัดกลางชื่อสถานี */
+  const HBR = {
+    "รฟม. สำนักงานใหญ่": "รฟม.|สำนักงานใหญ่", "รพ.ศิริราช": "รพ.|ศิริราช", "ตรงข้าม The Most อิสรภาพ": "ตรงข้าม|The Most|อิสรภาพ", "ตรงข้าม dBura อิสรภาพ": "ตรงข้าม|dBura|อิสรภาพ",
+    "MRT อิสรภาพ": "MRT|อิสรภาพ", "ตรงข้ามวัดอรุณราชวราราม": "ตรงข้าม|วัดอรุณ|ราชวราราม", "ตรงข้าม รพ.ศิริราช": "ตรงข้าม|รพ.ศิริราช",
+    "ซอยอรุณอมรินทร์ 53 (ลุมพินีคอนโด)": "ซอยอรุณ|อมรินทร์ 53|(ลุมพินี|คอนโด)", "หอพักเจ้าพระยา (ศิริราช)": "หอพัก|เจ้าพระยา|(ศิริราช)", "รพ.ศิริราช (วงเวียน)": "รพ.ศิริราช|(วงเวียน)",
+    "ศูนย์วัฒนธรรม": "ศูนย์|วัฒนธรรม", "ลานจอดรถ รฟม.": "ลานจอดรถ|รฟม.", "สถานี รฟม.": "สถานี|รฟม.", "จำนวนคนขึ้น": "จำนวน|คนขึ้น", "จำนวนคนต่อวัน": "จำนวนคน|ต่อวัน",
+    "จำนวนเที่ยวต่อวัน": "จำนวนเที่ยว|ต่อวัน", "ผู้ใช้บริการรวม": "ผู้ใช้บริการ|รวม", "วันทำงาน-วันหยุด": "วันทำงาน-|วันหยุด",
+  };
+  const hb = (t) => (HBR[t] || String(t).replace(/ \(/, "|(")).split("|").map((x) => `<nobr>${esc(x)}</nobr>`).join("<br>");
   const DOWF = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
   const hol = (d) => (typeof HOLIDAYS !== "undefined" && HOLIDAYS[d]) || "";
   const isWE = (d) => dObj(d).getDay() % 6 === 0;
@@ -43,7 +52,7 @@
   function sums(days, M, ncol) {
     const r = (v) => Math.round(v);
     const avgOf = (sel) => { const ds = days.map((d, i) => [d, i]).filter(([d]) => sel(d)); return Array.from({ length: ncol }, (_, j) => (ds.length ? r(ds.reduce((s, [, i]) => s + (M[i][j] || 0), 0) / ds.length) : 0)); };
-    const out = [["เฉลี่ยต่อวัน (ทั้งเดือน)", avgOf(() => true)], ["เฉลี่ยวันทำการ (จ.–ศ.)", avgOf((d) => !offDay(d))], ["เฉลี่ยวันหยุด (ส.–อา.)", avgOf(offDay)]];
+    const out = [["เฉลี่ยต่อวัน (ทั้งเดือน)", avgOf(() => true)], ["เฉลี่ยวันทำการ (จันทร์–ศุกร์)", avgOf((d) => !offDay(d))], ["เฉลี่ยวันหยุด (เสาร์–อาทิตย์)", avgOf(offDay)]];
     const dw = [1, 2, 3, 4, 5, 6, 0].map((k) => [`เฉลี่ยวัน${DOWF[k]}`, avgOf((d) => dObj(d).getDay() === k)]);
     const mx = Array.from({ length: ncol }, (_, j) => Math.max(0, ...dw.map((x) => x[1][j])));
     dw.forEach((x) => (x.hi = x[1].map((v, j) => v > 0 && v === mx[j])));
@@ -120,7 +129,7 @@
     { const A = (l) => l.origin === ORIGIN.HQ;
       const M = days.map((d) => { const L = sir.filter((l) => l.work_date === d), LA = L.filter(A), LB = L.filter((l) => !A(l)), g = (X, s) => X.reduce((t, l) => t + (l.p.st[s] || 0), 0);
         const a = R2A.map((s) => g(LA, s)), b = R2B.map((s) => g(LB, s)), sa = a.reduce((x, y) => x + y, 0), sb2 = b.reduce((x, y) => x + y, 0); return [...a, sa, ...b, sb2, sa + sb2]; });
-      P.push({ key: "r2stop", title: "รายงานสรุปปริมาณผู้ใช้บริการ รถบัสไฟฟ้า เส้นทาง รฟม. - MRT อิสรภาพ - รพ.ศิริราช", info: info3, band: "แยกจุดจอด", small: true,
+      P.push({ key: "r2stop", land: true, title: "รายงานสรุปปริมาณผู้ใช้บริการ รถบัสไฟฟ้า เส้นทาง รฟม. - MRT อิสรภาพ - รพ.ศิริราช", info: info3, band: "แยกจุดจอด", small: true,
         groups: [["", 1], ["รฟม.สำนักงานใหญ่ - MRT อิสรภาพ (รอบที่ 1)", R2A.length + 1, "#bcd7f2"], ["MRT อิสรภาพ - รพ.ศิริราช - MRT อิสรภาพ", R2B.length + 1, "#f6c48e"], ["", 1]],
         cols: [["วันที่", 62], ...R2A.map((s) => [s]), ["จำนวนคนขึ้น", 0, "grn"], ...R2B.map((s) => [s]), ["จำนวนคนขึ้น", 0, "grn"], ["รวม", 0, "tot"]],
         rows: days.map((d, i) => [{ v: dmy(d), c: "c" }, ...M[i].map((v, j) => ({ v, c: "c" + (j === R2A.length || j === R2A.length + R2B.length + 1 ? " gr" : "") }))]),
@@ -155,7 +164,7 @@
     const cls = { car: "hcar", tot: "htot", grn: "hgrn", blu: "hblu", pnk: "hpnk", yel: "hyel" };
     const info = pg.info.map((t, i) => `<tr>${i === 0 ? `<td colspan="${left}" rowspan="${pg.info.length}" class="mblank"></td>` : ""}<td colspan="${infoSpan}" class="c${i === pg.info.length - 1 ? " gry" : ""}">${esc(t)}</td></tr>`).join("");
     const grp = pg.groups ? `<tr>${pg.groups.map(([t, s, col]) => `<td colspan="${s}" class="c" style="${col ? `background:${col};font-weight:600` : "border-bottom:0"}">${esc(t)}</td>`).join("")}</tr>` : "";
-    const head = `<tr>${pg.cols.map((c) => `<th class="${cls[c[2]] || ""}">${esc(c[0])}</th>`).join("")}</tr>`;
+    const head = `<tr>${pg.cols.map((c) => `<th class="${cls[c[2]] || ""}">${hb(c[0])}</th>`).join("")}</tr>`;
     const body = pg.rows.map((r) => `<tr>${r.map((x) => `<td class="${x.c || ""}">${v0(x.v)}</td>`).join("")}</tr>`).join("");
     const tot = `<tr class="mtot">${pg.total.map((x, j) => `<td class="${j ? "c" : "c"}">${v0(x)}</td>`).join("")}</tr>`;
     const tail = pg.tail ? `<tr>${pg.tail.map(([t, s]) => `<td colspan="${s}" class="c">${esc(t)}</td>`).join("")}</tr>` : "";
@@ -163,7 +172,7 @@
     return `<table class="mrt${pg.small ? " mr9" : ""}${pg.tall ? " tall" : ""}${pg.tight ? " tight" : ""}"><colgroup>${cw}</colgroup><tbody><tr><td colspan="${n}" class="c gry hd1">ข้อมูลจำนวนผู้ขึ้นรถบริการ/วัน/จุด</td></tr>${info}${pg.band ? `<tr><td colspan="${n}" class="c mband">${esc(pg.band)}</td></tr>` : ""}${grp}${head}${body}${tot}${tail}${sm}</tbody></table>`;
   }
   function dutyHTML(pg) {
-    const dn = pg.days.map((d) => dObj(d).getDate()), dw = pg.days.map((d) => DOW[dObj(d).getDay()].replace(".", ""));
+    const dn = pg.days.map((d) => dObj(d).getDate()), dw = pg.days.map((d) => DOWF[dObj(d).getDay()]);
     const cc = (k) => (k === "X" ? ' class="x"' : k === "H" ? ' class="h"' : k === "L" ? ' class="l"' : k === "S" ? ' class="s"' : "");
     const rows = pg.people.map((p) => `<tr><td class="c">${p.no}</td><td>${esc(p.name)}</td><td>${p.pos}</td><td class="c">${p.bus}</td>${p.row.map((k) => `<td${cc(k)}>${k === "X" ? "" : k}</td>`).join("")}</tr>`).join("");
     const leg = [["D", "เวลาทำงาน 07:00 - 20:00 น.", "", pg.counts.D], ["X", "วันหยุดประจำสัปดาห์", "x", pg.counts.X], ["H", "วันหยุดนักขัตฤกษ์", "h", pg.counts.H]]
@@ -173,7 +182,7 @@
     return `<h2 class="rh">3. ตารางการปฏิบัติงานของพนักงาน</h2>
       <div class="dutyh"><img src="assets/img/st-logo-full.png" alt=""><div><b>ตารางปฏิบัติงาน บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</b><br>${esc(pg.period)}<br>งานเช่ารถบัสไฟฟ้าพร้อมพนักงานขับรถ โครงการจัดระบบขนส่งมวลชนรอง เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</div></div>
       <table class="duty"><colgroup><col style="width:22px"><col style="width:118px"><col style="width:96px"><col style="width:40px">${pg.days.map(() => "<col>").join("")}</colgroup>
-        <thead><tr><th rowspan="2">ลำดับ</th><th rowspan="2">ชื่อ-นามสกุล</th><th rowspan="2">ตำแหน่ง</th><th rowspan="2">หมายเลขรถ</th>${dn.map((x) => `<th>${x}</th>`).join("")}</tr><tr>${dw.map((x) => `<th class="dw">${x}</th>`).join("")}</tr></thead>
+        <thead><tr><th rowspan="2">ลำดับ</th><th rowspan="2">ชื่อ-นามสกุล</th><th rowspan="2">ตำแหน่ง</th><th rowspan="2">หมายเลขรถ</th>${dn.map((x) => `<th>${x}</th>`).join("")}</tr><tr>${dw.map((x) => `<th class="dw"><div class="vt"><span>${x}</span></div></th>`).join("")}</tr></thead>
         <tbody>${rows}<tr class="mgap"><td colspan="${4 + pg.days.length}"></td></tr>${legRows}</tbody></table>
       ${pg.hols.length ? `<p class="dutyn"><u>หมายเหตุ</u> วันหยุดนักขัตฤกษ์ ${pg.hols.length} วัน<br>${pg.hols.map((x, i) => `${i + 1}. ${esc(x)}`).join("<br>")}</p>` : ""}
       <div class="dutys"><div>ลงชื่อ.................................................ผู้จัดทำรายงาน<br>(นายกิติ ค้าเกษตร)</div><div>ลงชื่อ.................................................ผู้อนุมัติ<br>(นางจริยา เพชรวรานนท์)</div></div>
@@ -200,7 +209,7 @@
     .rp .dutyh{display:flex;align-items:center;gap:12px;font-size:10.5px;text-align:center;margin-bottom:6px}.rp .dutyh img{height:60px}.rp .dutyh div{flex:1}
     .rp table.duty{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.8px;line-height:1.1}
     .rp table.duty td,.rp table.duty th{border:1px solid #444;padding:2px 1px;text-align:center;height:14px}.rp table.duty td:nth-child(2),.rp table.duty td:nth-child(3){text-align:left;padding-left:3px}
-    .rp table.duty th{background:#e4e4f2;font-weight:600}.rp table.duty th.dw{font-weight:400}
+    .rp table.duty th{background:#e4e4f2;font-weight:600}.rp table.duty th.dw{font-weight:400;padding:0;height:50px}.rp .vt{position:relative;width:100%;height:50px}.rp .vt span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap}
     .rp .duty td.x{background:#e03131}.rp .duty td.h{background:#ffeb3b;font-weight:700;color:#c00}.rp .duty td.l{background:#ffd8a8}.rp .duty td.s{background:#d0ebff}
     .rp .dutyn{font-size:10px;margin:8px 0 0}.rp .dutys{display:flex;justify-content:space-around;text-align:center;font-size:10.5px;margin-top:30px;line-height:1.9}
     .rp .sug{font-size:13px;text-indent:40px;line-height:1.7}
@@ -234,7 +243,7 @@
     const sheets = P.map((pg, k) => {
       const H = (t) => ({ v: t, s: "h" }), num = (x) => (typeof x === "number" ? { v: x, s: "i" } : x ?? "");
       if (pg.duty) {
-        const rows = [[{ v: pg.title, s: "t" }], [pg.period], [], [H("ลำดับ"), H("ชื่อ-นามสกุล"), H("ตำแหน่ง"), H("หมายเลขรถ"), ...pg.days.map((d) => H(`${dObj(d).getDate()} ${DOW[dObj(d).getDay()]}`))]];
+        const rows = [[{ v: pg.title, s: "t" }], [pg.period], [], [H("ลำดับ"), H("ชื่อ-นามสกุล"), H("ตำแหน่ง"), H("หมายเลขรถ"), ...pg.days.map((d) => H(`${dObj(d).getDate()} ${DOWF[dObj(d).getDay()]}`))]];
         pg.people.forEach((p) => rows.push([p.no, p.name, p.pos, p.bus, ...p.row.map((x) => (x === "X" ? "หยุด" : x))]));
         rows.push([], ["", "D = เวลาทำงาน 07:00 - 20:00 น.", "", "", ...pg.counts.D], ["", "หยุด = วันหยุดประจำสัปดาห์", "", "", ...pg.counts.X], ["", "H = วันหยุดนักขัตฤกษ์", "", "", ...pg.counts.H]);
         if (pg.counts.L.some(Boolean)) rows.push(["", "L = ลา", "", "", ...pg.counts.L]);
