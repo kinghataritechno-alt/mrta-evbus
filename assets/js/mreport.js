@@ -5,8 +5,8 @@
    เดือนที่ยังไม่บันทึก: คัดลอกจากเดือนล่าสุดที่บันทึกไว้ (ตรวจแก้แล้วบันทึก) */
 (function () {
   const SEED = {
-    s11: { text: "1.1.1 รฟม. ได้มี fax เลขที่ ฝพธ51/1/38 ลงวันที่ 5 สิงหาคม 2569 แจ้งเส้นทางและความถี่ในการให้บริการ (แนบรูป)", imgs: [] },
-    s21: { text: "บริษัทได้นำส่งแผนการทำงานตามหนังสือขอนำส่งแผนการทำงาน เลขที่ ST69/1007/002 ลงวันที่ 7 ตุลาคม 2569 (รายละเอียดตามรูปภาพ)", imgs: [] },
+    s11: { text: "1.1.1 รฟม. ได้มี fax เลขที่ ฝพธ51/1/38 ลงวันที่ 5 สิงหาคม 2569 แจ้งเส้นทางและความถี่ในการให้บริการ (แนบรูป)", imgs: [{ p: "@assets/img/report/p2-routes.jpg", cap: "ข้อมูลเส้นทางและความถี่ในการให้บริการ จำนวน 2 เส้นทาง", full: true }] },
+    s21: { text: "บริษัทได้นำส่งแผนการทำงานตามหนังสือขอนำส่งแผนการทำงาน เลขที่ ST69/1007/002 ลงวันที่ 7 ตุลาคม 2569 (รายละเอียดตามรูปภาพ)", imgs: [{ p: "@assets/img/report/p3-timetable.jpg", cap: "ตารางเดินรถ เส้นทางสถานีศูนย์วัฒนธรรมฯ - สถานี รฟม. (วันจันทร์-ศุกร์ และวันเสาร์-อาทิตย์)", full: true }, { p: "@assets/img/report/p4-siriraj.jpg", cap: "ตารางเดินรถ เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช", full: true }] },
     s23: { text: "รายงานด้านคุณภาพของรถที่ให้บริการ รวมถึงอุปกรณ์ต่างๆ ที่รวมอยู่ในสัญญา เช่น กล้องบันทึกภาพ อุปกรณ์ตรวจนับผู้โดยสาร แท่นชาร์จพลังงานรถบัสไฟฟ้า", imgs: [] },
     s24: [
       { t: "อุปสรรคในการเดินรถ บริเวณ ก่อนถึงวงเวียนทางออกประตู 2", d: "เนื่องจาก บริเวณก่อนถึงวงเวียนทางออกประตู 2 ฝั่งซ้าย มีกิ่งไม้ยาวออกมาจากลำต้น ครอบคลุมพื้นที่บนถนน ทำให้ทัศนวิสัยในการเดินรถถูกบดบัง และเกิดการเกี่ยวบริเวณช่วงรถบัสในขณะขับผ่าน", f: "แจ้งหน่วยงานที่เกี่ยวข้องเพื่อดำเนินการตัดแต่งกิ่งไม้ และปรับปรุงพื้นที่ ซึ่งอยู่ในขั้นตอนรอดำเนินการ" },
@@ -29,7 +29,9 @@
   const lsKey = (d) => "mrta-mreport-" + ym(d);
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 
-  async function loadMonth(d) {
+  const withDefaults = (D) => { ["s11", "s21"].forEach((k) => { if (D[k] && !D[k].imgs.length && !D[k].cleared) D[k].imgs = clone(SEED[k].imgs); }); return D; };
+  async function loadMonth(d) { return withDefaults(await loadMonth0(d)); }
+  async function loadMonth0(d) {
     NOTABLE = false; SRC = "";
     try {
       const row = (await q(sb.from("monthly_reports").select("data").eq("month", iso(d))))[0];
@@ -45,9 +47,10 @@
     catch (e) { if (noTable(e)) { NOTABLE = true; return saveMonth(); } toast("บันทึกไม่สำเร็จ: " + errMsg(e)); }
   }
   async function signed(paths) {
-    if (!paths.length) return {};
+    const o0 = {}; paths.filter((x) => x.startsWith("@")).forEach((x) => (o0[x] = x.slice(1))); paths = paths.filter((x) => !x.startsWith("@"));
+    if (!paths.length) return o0;
     const { data } = await sb.storage.from("profiles").createSignedUrls(paths, 3600); const o = {};
-    (data || []).forEach((x) => { if (x.signedUrl) o[x.path] = x.signedUrl; }); return o;
+    (data || []).forEach((x) => { if (x.signedUrl) o[x.path] = x.signedUrl; }); return { ...o0, ...o };
   }
   const status = (k) => {
     if (k === "toc" || k.startsWith("t")) return "สร้างจากข้อมูลระบบ";
@@ -96,7 +99,7 @@
       else {
         const U = await signed(D.imgs.map((x) => x.p));
         body = `${k !== "cover" ? `<div class="fld"><label>ข้อความ</label><textarea rows="4" id="mrTx">${esc(D.text || "")}</textarea></div>` : ""}
-          <div class="mr-imgs">${D.imgs.map((x, i) => `<div class="mr-img"><img src="${U[x.p] || ""}" alt=""><div>${k !== "cover" ? `<input data-cap="${i}" placeholder="คำบรรยายภาพ (ไม่บังคับ)" value="${esc(x.cap || "")}"><label class="sm"><input type="checkbox" data-half="${i}" ${x.half ? "checked" : ""}> ครึ่งหน้า (วางคู่กัน)</label>` : ""}
+          <div class="mr-imgs">${D.imgs.map((x, i) => `<div class="mr-img"><img src="${U[x.p] || ""}" alt=""><div>${k !== "cover" ? `<input data-cap="${i}" placeholder="คำบรรยายภาพ (ไม่บังคับ)" value="${esc(x.cap || "")}"><label class="sm"><input type="checkbox" data-half="${i}" ${x.half ? "checked" : ""}> ครึ่งหน้า (วางคู่กัน)</label><label class="sm"><input type="checkbox" data-full="${i}" ${x.full ? "checked" : ""}> ภาพใหญ่ (เกือบเต็มหน้า)</label>` : ""}
             <div class="mr-ib">${i ? `<button class="btn sm" data-up="${i}">↑</button>` : ""}<button class="btn sm" data-rm="${i}">นำออก</button></div></div></div>`).join("") || `<p class="sm">ยังไม่มีภาพ</p>`}</div>
           ${k === "cover" && D.imgs.length ? "" : `<label class="btn block" style="text-align:center">📷 เพิ่มภาพ<input type="file" accept="image/*" ${k === "cover" ? "" : "multiple"} id="mrFile" hidden></label>`}`;
       }
@@ -106,16 +109,16 @@
       const pull = () => {
         if (k === "s24") s.querySelectorAll("[data-f]").forEach((el) => (D[+el.dataset.i][el.dataset.f] = el.value.trim()));
         else if (k === "s3") D.note = $("mrNote").value.trim();
-        else { if ($("mrTx")) D.text = $("mrTx").value.trim(); s.querySelectorAll("[data-cap]").forEach((el) => (D.imgs[+el.dataset.cap].cap = el.value.trim())); s.querySelectorAll("[data-half]").forEach((el) => (D.imgs[+el.dataset.half].half = el.checked)); }
+        else { if ($("mrTx")) D.text = $("mrTx").value.trim(); s.querySelectorAll("[data-cap]").forEach((el) => (D.imgs[+el.dataset.cap].cap = el.value.trim())); s.querySelectorAll("[data-half]").forEach((el) => (D.imgs[+el.dataset.half].half = el.checked)); s.querySelectorAll("[data-full]").forEach((el) => (D.imgs[+el.dataset.full].full = el.checked)); }
       };
       $("mrX").onclick = () => (s.hidden = true);
       s.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { pull(); D.splice(+b.dataset.del, 1); render(); }));
       if ($("mrAdd")) $("mrAdd").onclick = () => { pull(); D.push({ t: "", d: "", f: "" }); render(); };
-      s.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { pull(); D.imgs.splice(+b.dataset.rm, 1); render(); }));
+      s.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { pull(); D.imgs.splice(+b.dataset.rm, 1); if (!D.imgs.length) D.cleared = true; render(); }));
       s.querySelectorAll("[data-up]").forEach((b) => (b.onclick = () => { pull(); const i = +b.dataset.up; [D.imgs[i - 1], D.imgs[i]] = [D.imgs[i], D.imgs[i - 1]]; render(); }));
       if ($("mrFile")) $("mrFile").onchange = async (e) => {
         pull(); const fs = [...e.target.files]; if (!fs.length) return; toast(`กำลังอัปโหลด ${fs.length} ภาพ…`);
-        try { for (let i = 0; i < fs.length; i++) { const b = await shrink(fs[i], 2000, 0.88), p = `report/${ym(M)}/${k}/${Date.now()}-${i}.jpg`; const { error } = await sb.storage.from("profiles").upload(p, b, { contentType: "image/jpeg", upsert: false }); if (error) throw error; D.imgs.push({ p, cap: "", half: false }); } }
+        try { for (let i = 0; i < fs.length; i++) { const b = await shrink(fs[i], 2000, 0.88), p = `report/${ym(M)}/${k}/${Date.now()}-${i}.jpg`; const { error } = await sb.storage.from("profiles").upload(p, b, { contentType: "image/jpeg", upsert: false }); if (error) throw error; D.imgs.push({ p, cap: "", half: false }); D.cleared = false; } }
         catch (er) { toast("อัปโหลดไม่สำเร็จ: " + errMsg(er)); }
         render();
       };
@@ -257,11 +260,11 @@
 
   /* image/text blocks → pages, measured in the browser so nothing is cut */
   function blocksOf(k, D, U, FIG) {
-    const B = [], fig = (x, half) => { FIG.n++; return `<div class="fig"><img src="${U[x.p] || ""}" alt="">${`<div class="fc"><b>ภาพที่ ${FIG.n}</b>${esc(x.cap || "")}</div>`}</div>`; };
+    const B = [], fig = (x, half) => { FIG.n++; return `<div class="fig"><img src="${U[x.p] || ""}" alt=""${x.full && !half ? ' style="max-height:620px"' : ""}>${`<div class="fc"><b>ภาพที่ ${FIG.n}</b>${esc(x.cap || "")}</div>`}</div>`; };
     if (D.text) B.push({ h: `<p class="tx">${esc(D.text).replace(/\n/g, "<br>")}</p>` });
     for (let i = 0; i < D.imgs.length; i++) {
       const x = D.imgs[i], y = D.imgs[i + 1];
-      if (x.half && y && y.half) { B.push({ h: `<div class="pair">${fig(x)}${fig(y)}</div>` }); i++; }
+      if (x.half && y && y.half) { B.push({ h: `<div class="pair">${fig(x, 1)}${fig(y, 1)}</div>` }); i++; }
       else B.push({ h: fig(x) });
     }
     return B;
