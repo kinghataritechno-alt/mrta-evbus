@@ -147,19 +147,19 @@
   /* annual-report look for the front pages (cover, contents, 1.1, 2.1, 2.3, 2.4) — manager 4 ธ.ค. 2569 */
   const BCSS = `<style>
     .bk,.cv,.cv2,.cv3,.tc,.arw,.arh,.arf{font-family:"Anuphan","IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
-    .bk{font-size:13.5px;line-height:1.85}
+    .bk{font-size:13.5px;line-height:1.85;word-break:normal;overflow-wrap:break-word}
     .bk .op{margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid #e3def0;position:relative}
     .bk .op .no{font-size:58px;font-weight:300;color:#f07c1f;line-height:1;letter-spacing:-1px}
     .bk .op h1{font-size:25px;font-weight:700;color:#4a2c8c;margin:6px 0 0;line-height:1.35}
     .bk .op::after{content:"";position:absolute;left:0;bottom:-2px;width:86px;height:3px;background:#4a2c8c}
     .bk h2{font-size:17px;font-weight:700;color:#4a2c8c;margin:10px 0 8px;padding-left:12px;border-left:4px solid #f07c1f;line-height:1.4}
-    .bk p.tx{margin:0 0 12px;text-align:justify;text-indent:40px}
+    .bk p.tx{margin:0 0 12px;text-align:left;text-indent:40px}
     .bk .fig{margin:10px 0 18px}.bk .fig .ph{width:100%;background:#f5f2fb center/contain no-repeat;border:1px solid #e3def0;border-radius:6px}
     .bk .fig img{display:block;max-width:100%;max-height:430px;margin:0 auto;border:1px solid #e3def0;border-radius:6px}
     .bk .fc{font-size:11.5px;color:#6b6880;margin-top:6px;line-height:1.5}.bk .fc b{color:#4a2c8c;margin-right:6px}
     .bk .pair{display:flex;gap:16px;margin:10px 0 18px}.bk .pair .fig{flex:1;margin:0}.bk .pair img{max-height:250px}
     .bk .iss{background:#f7f5fc;border-left:4px solid #4a2c8c;border-radius:0 8px 8px 0;padding:12px 16px 10px;margin:0 0 14px}
-    .bk .iss h3{font-size:14.5px;color:#4a2c8c;margin:0 0 4px;font-weight:700}.bk .iss p{margin:0 0 6px;text-align:justify}
+    .bk .iss h3{font-size:14.5px;color:#4a2c8c;margin:0 0 4px;font-weight:700}.bk .iss p{margin:0 0 6px;text-align:left}
     .bk .iss .fx{font-size:11px;font-weight:700;color:#f07c1f;letter-spacing:.5px;margin-top:4px}
     .arh{position:absolute;left:34px;right:34px;top:24px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#6b6880;padding-bottom:8px;border-bottom:1px solid #e3def0}
     .arh b{color:#4a2c8c;letter-spacing:.4px}.arh::after{content:"";position:absolute;left:0;bottom:-1px;width:60px;height:2px;background:#f07c1f}
