@@ -273,22 +273,32 @@ async function tripPdf(label, days, cars, G, sumC, logs, P) {
     <tr><td><b>รวม</b></td><td></td><td class="r"><b>${tot.plan}</b></td><td class="r"><b>${tot.ok}</b></td><td class="r"><b>${pct(tot.ok, tot.plan)}</b></td><td class="r"><b>${tot.late}</b></td><td class="r"><b>${tot.can}</b></td><td class="r"><b>${Math.max(0, tot.plan - tot.ok - tot.can)}</b></td></tr></tbody></table>
     <h2>รายวัน (รายงานแล้ว/ตามแผน)</h2><table class="dtb sm xs"><thead><tr><th>วันที่</th><th>วัน</th>${cars.map((c) => `<th class="cc"><i style="background:${VHEX[c]}"></i>${c}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
     <p class="dnote">ช้า = บันทึกหลังเวลาออกตามตารางเกิน ${LATE_MIN} นาที · STC-03 เส้น MRT อิสรภาพ – รพ.ศิริราช 3 เที่ยว/วัน (08:30 · 11:00 · 13:00) · รูปถ่ายทุกเที่ยวเก็บในระบบ ดูได้ที่เมนูรอบเดินรถ</p>
-    ${P && P.n ? "" : dSign(["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้อนุมัติ"])}${foot(1, P && P.n ? 2 : 1)}`;
-  let p2 = "";
+    ${P && P.n ? "" : dSign(["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้อนุมัติ"])}${foot(1, P && P.n ? 3 : 1)}`;
+  let p2 = "", p3 = "";
   if (P && P.n) {
     const times = Object.keys(P.byTime).sort();
     const dayRows = days.map((d) => `<tr class="${dObj(d).getDay() % 6 === 0 ? "we" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${DOWL[dObj(d).getDay()]}</td>${cars.map((c) => `<td class="r">${P.byDay[d]?.[c] ?? "–"}</td>`).join("")}<td class="r"><b>${cars.reduce((s, c) => s + (P.byDay[d]?.[c] || 0), 0) || "–"}</b></td></tr>`).join("");
-    const stopRows = stopOrder(P.byStop).map(([k, n]) => { const [d, st] = k.split("|"); return `<tr><td>${{ CC: "เส้นทางสถานีศูนย์วัฒนธรรม - สถานี รฟม.", LOT: "เส้นทางสถานี รฟม. - สถานีศูนย์วัฒนธรรม", R2: "เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช" }[d]}</td><td>${esc(st)}</td><td class="r">${n}</td></tr>`; }).join("");
+    const DIRS = [["CC", "เส้นทางสถานีศูนย์วัฒนธรรม - สถานี รฟม."], ["LOT", "เส้นทางสถานี รฟม. - สถานีศูนย์วัฒนธรรม"], ["R2", "เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช"]];
+    const SC = ["STC-01", "STC-02", "STC-03", "STC-04"], f0 = (v) => (v ? v.toLocaleString("th-TH") : "–");
+    const stopDetail = DIRS.map(([dk, dn]) => {
+      const rows = stopOrder(P.byStop).filter(([k]) => k.startsWith(dk + "|")); if (!rows.length) return "";
+      const tot = rows.reduce((t, [, n]) => t + n, 0), sum = (f) => rows.reduce((t, [k]) => t + (f(P.byStopCar[k] || {}) || 0), 0);
+      return `<h3 class="sdh">${dn}</h3><table class="dst sdt"><colgroup><col style="width:30%">${SC.map(() => "<col>").join("")}<col><col><col><col></colgroup>
+        <thead><tr><th>จุดขึ้นรถ</th>${SC.map((c) => `<th class="r">${c}</th>`).join("")}<th class="r">วันทำการ</th><th class="r">วันหยุด</th><th class="r">รวม</th><th class="r">สัดส่วน</th></tr></thead>
+        <tbody>${rows.map(([k, n]) => { const z = P.byStopCar[k] || {}; return `<tr><td>${esc(k.split("|")[1])}</td>${SC.map((c) => `<td class="r">${f0(z[c])}</td>`).join("")}<td class="r">${f0(z.wd)}</td><td class="r">${f0(z.hol)}</td><td class="r"><b>${f0(n)}</b></td><td class="r">${tot ? ((n / tot) * 100).toFixed(1) : "0.0"}%</td></tr>`; }).join("")}
+        <tr class="sdtot"><td><b>รวมเส้นทาง</b></td>${SC.map((c) => `<td class="r"><b>${f0(sum((z) => z[c]))}</b></td>`).join("")}<td class="r"><b>${f0(sum((z) => z.wd))}</b></td><td class="r"><b>${f0(sum((z) => z.hol))}</b></td><td class="r"><b>${f0(tot)}</b></td><td class="r"><b>100%</b></td></tr></tbody></table>`;
+    }).join("") + `<table class="dst sdt" style="margin-top:8px"><colgroup><col style="width:30%"><col></colgroup><tbody><tr class="sdtot"><td><b>รวมทุกเส้นทาง</b></td><td class="r"><b>${P.total.toLocaleString("th-TH")} คน</b></td></tr></tbody></table>`;
     const timeRows = times.map((t) => `<tr><td>${t}</td>${["STC-01", "STC-02", "STC-04"].map((c) => `<td class="r">${P.byTime[t][c] || 0}</td>`).join("")}<td class="r"><b>${Object.values(P.byTime[t]).reduce((x, y) => x + y, 0)}</b></td></tr>`).join("");
     p2 = `${head}<div class="dcards">${cars.map((c) => `<div class="dcard" style="--c:${VHEX[c]}"><b>${c}</b><span>ผู้โดยสารขึ้น</span><strong>${(P.byCar[c] || 0).toLocaleString("th-TH")}</strong><span>คน/เดือน</span></div>`).join("")}</div>
-      <div style="display:flex;gap:14px;margin-top:8px"><div style="flex:1.1"><h2>รายวัน (คนขึ้น)</h2><table class="dtb sm xs"><thead><tr><th>วันที่</th><th>วัน</th>${cars.map((c) => `<th class="r">${c}</th>`).join("")}<th class="r">รวม</th></tr></thead><tbody>${dayRows}<tr><td></td><td><b>รวม</b></td>${cars.map((c) => `<td class="r"><b>${P.byCar[c] || 0}</b></td>`).join("")}<td class="r"><b>${P.total}</b></td></tr></tbody></table></div>
-      <div style="flex:1"><h2>ช่วงเวลา <small>(เส้นทางสถานีศูนย์วัฒนธรรม – สถานี รฟม. ทั้งไปและกลับ)</small></h2><table class="dst"><tbody><tr><td>Peak เช้า 07:15–08:40</td><td class="r">${P.bySlot.am}</td></tr><tr><td>Off-Peak 09:00–16:30</td><td class="r">${P.bySlot.off}</td></tr><tr><td>Peak เย็น 17:00–19:20</td><td class="r">${P.bySlot.pm}</td></tr></tbody></table>
-      <h2>แยกจุดขึ้นรถ</h2><table class="dst"><thead><tr><th>ทิศทาง</th><th>จุด</th><th class="r">คน</th></tr></thead><tbody>${stopRows}</tbody></table>
-      <h2>แยกตามเวลาออก</h2><table class="dtb sm xs"><thead><tr><th>เวลา</th><th class="r">01</th><th class="r">02</th><th class="r">04</th><th class="r">รวม</th></tr></thead><tbody>${timeRows}</tbody></table></div></div>
-      <p class="dnote">ข้อมูลจากการบันทึกของพนักงานขับรถทุกจุดจอดในแอพ (แทนแบบฟอร์มกระดาษ) · ทุกตารางคำนวณจากข้อมูลชุดเดียวกัน ยอดรวมจึงตรงกันทุกตาราง</p>${dSign(["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้อนุมัติ"])}${foot(2, 2)}`;
+      <div style="display:flex;gap:14px;margin-top:8px"><div style="flex:1.1"><h2>รายวัน (คนขึ้น)</h2><table class="dtb sm xs"><thead><tr><th>วันที่</th><th>วัน</th>${cars.map((c) => `<th class="r">${c}</th>`).join("")}<th class="r">รวม</th></tr></thead><tbody>${dayRows}<tr><td></td><td><b>รวม</b></td>${cars.map((c) => `<td class="r"><b>${(P.byCar[c] || 0).toLocaleString("th-TH")}</b></td>`).join("")}<td class="r"><b>${P.total.toLocaleString("th-TH")}</b></td></tr></tbody></table></div>
+      <div style="flex:1"><h2>ช่วงเวลา</h2><p class="dnote" style="margin:0 0 4px">เส้นทางสถานีศูนย์วัฒนธรรม – สถานี รฟม. ทั้งไปและกลับ</p><table class="dst"><tbody><tr><td>Peak เช้า 07:15–08:40</td><td class="r">${P.bySlot.am}</td></tr><tr><td>Off-Peak 09:00–16:30</td><td class="r">${P.bySlot.off}</td></tr><tr><td>Peak เย็น 17:00–19:20</td><td class="r">${P.bySlot.pm}</td></tr></tbody></table>
+      <h2>แยกตามเวลาออก</h2><table class="dtb sm xs"><thead><tr><th>เวลา</th><th class="r">STC-01</th><th class="r">STC-02</th><th class="r">STC-04</th><th class="r">รวม</th></tr></thead><tbody>${timeRows}</tbody></table></div></div>
+      <p class="dnote">ข้อมูลจากการบันทึกของพนักงานขับรถทุกจุดจอดในแอพ (แทนแบบฟอร์มกระดาษ) · ทุกตารางคำนวณจากข้อมูลชุดเดียวกัน ยอดรวมจึงตรงกันทุกตาราง · แยกจุดขึ้นรถอย่างละเอียดอยู่หน้าถัดไป</p>${foot(2, 3)}`;
+    p3 = `${head}<h2 style="margin-top:4px">แยกจุดขึ้นรถ (คนขึ้น) · ${label}</h2>${stopDetail}
+      <p class="dnote">นับคนขึ้นรถที่แต่ละจุดจอดตามที่พนักงานขับรถบันทึกในแอป · วันหยุด = เสาร์–อาทิตย์และวันหยุดนักขัตฤกษ์ · สัดส่วน = ร้อยละของผู้โดยสารในเส้นทางนั้น</p>${dSign(["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้อนุมัติ"])}${foot(3, 3)}`;
   }
   const pg = (x) => `<section class="dpg trc" style="width:${W}px;height:${H}px;margin:0;box-shadow:none">${x}</section>`;
-  const html = `<div class="doc" style="width:${W}px">${pg(p1)}${p2 ? pg(p2) : ""}</div>`;
+  const html = `<div class="doc" style="width:${W}px"><style>.trc h3.sdh{font-size:12.5px;margin:12px 0 3px;color:#0b2a6b}.trc table.sdt{table-layout:fixed}.trc .sdt td,.trc .sdt th{padding:4px 5px}.trc .sdt tr.sdtot td{background:#eef3ff;border-top:1.5px solid #0b2a6b}</style>${pg(p1)}${p2 ? pg(p2) : ""}${p3 ? pg(p3) : ""}</div>`;
   const fname = `MRTA_รายงานรอบเดินรถ_${trMonth.getFullYear() + 543}-${String(trMonth.getMonth() + 1).padStart(2, "0")}.pdf`;
   if (!window.html2pdf) { toast("โหลดตัวสร้าง PDF ไม่ได้"); return; }
   toast("กำลังสร้าง PDF…");
@@ -512,7 +522,7 @@ async function dayTripPdf(d) {
       <h2>รายเที่ยว (เวลาออก · ต้นทาง · ผลรายงาน · ผู้โดยสาร)</h2>
       <table class="dtm"><thead><tr><th class="c">#</th>${C.map((c) => `<th style="border-top:4px solid ${VHEX[c.v.code]}">${c.v.code} <span>${c.v.code === "STC-03" ? "ศิริราช (รอบ)" : esc(c.qq.queue_code)}</span></th>`).join("")}</tr></thead><tbody>${matrix || `<tr><td colspan="5">ไม่มีคิวรถของวันนี้</td></tr>`}</tbody></table>
       <div style="display:flex;gap:14px;margin-top:6px"><div style="flex:1.6"><h2>ผู้โดยสารแยกจุดจอด</h2><table class="dst"><thead><tr><th>ทิศทาง</th><th>จุดจอด</th><th class="r">ขึ้น</th><th class="r">ลง</th></tr></thead><tbody>${stopRows || `<tr><td colspan="4" class="n">ยังไม่มีการบันทึกผู้โดยสาร</td></tr>`}</tbody></table></div>
-      <div style="flex:1"><h2>ช่วงเวลา <small>(เส้นทางสถานีศูนย์วัฒนธรรม – สถานี รฟม. ทั้งไปและกลับ)</small></h2><table class="dst"><tbody><tr><td>Peak เช้า 07:15–08:40</td><td class="r">${slot.am}</td></tr><tr><td>Off-Peak 09:00–16:30</td><td class="r">${slot.off}</td></tr><tr><td>Peak เย็น 17:00–19:20</td><td class="r">${slot.pm}</td></tr></tbody></table></div></div>
+      <div style="flex:1"><h2>ช่วงเวลา</h2><p class="dnote" style="margin:0 0 4px">เส้นทางสถานีศูนย์วัฒนธรรม – สถานี รฟม. ทั้งไปและกลับ</p><table class="dst"><tbody><tr><td>Peak เช้า 07:15–08:40</td><td class="r">${slot.am}</td></tr><tr><td>Off-Peak 09:00–16:30</td><td class="r">${slot.off}</td></tr><tr><td>Peak เย็น 17:00–19:20</td><td class="r">${slot.pm}</td></tr></tbody></table></div></div>
       <p class="dnote">✓ รายงานพร้อมรูปถ่ายรับออก · ช้า = รายงานหลังเวลาออกเกิน ${LATE_MIN} นาที · ✗ ไม่รายงาน = เลยเวลาออก 15 นาทีแล้วยังไม่มีรูป · ผู้โดยสารจากการบันทึกทุกจุดจอดในแอพ · ตัวเลขทุกตารางมาจากข้อมูลชุดเดียวกัน</p>
       ${dSign(["ผู้จัดทำ", "หัวหน้างาน / ผู้ตรวจสอบ", "ผู้จัดการโครงการ"])}
       <footer class="df"><span>MRTA Shuttle Bus · ข้อมูลจากระบบ ณ ${bk(today())} ${nowHM()} น.</span><span>หน้า 1/1</span></footer>`;
@@ -577,15 +587,15 @@ async function paxStats(a, b) {
   const [S, L] = await Promise.all([qAll(() => sb.from("trip_stops").select("*").gte("work_date", a).lte("work_date", b)).catch(() => null), tlAll(() => sb.from("trip_logs").select("id,vehicle_id,work_date,scheduled_time,origin,queue_code").gte("work_date", a).lte("work_date", b))]);
   if (!S) return null;
   const LG = Object.fromEntries(L.map((l) => [l.id, l])), code = (id) => vcode(id);
-  const byDayDir = {}, byDay = {}, byStop = {}, bySlot = { am: 0, off: 0, pm: 0 }, byTime = {}, byCar = {};
+  const byStopCar = {}, byDayDir = {}, byDay = {}, byStop = {}, bySlot = { am: 0, off: 0, pm: 0 }, byTime = {}, byCar = {};
   S.forEach((s) => {
     const l = LG[s.trip_log_id]; if (!l) return; const c = code(s.vehicle_id), t = String(l.scheduled_time).slice(0, 5), dir = isSirirajTrip(l) ? "R2" : l.origin === ORIGIN.C ? "CC" : "LOT";
     byDay[s.work_date] = byDay[s.work_date] || {}; byDayDir[s.work_date] = byDayDir[s.work_date] || {}; byDayDir[s.work_date][dir] = (byDayDir[s.work_date][dir] || 0) + s.board; byDay[s.work_date][c] = (byDay[s.work_date][c] || 0) + s.board;
-    const k = dir + "|" + s.stop; byStop[k] = (byStop[k] || 0) + s.board;
+    const k = dir + "|" + s.stop; byStop[k] = (byStop[k] || 0) + s.board; const ty = dObj(s.work_date).getDay() % 6 === 0 || (typeof HOLIDAYS !== "undefined" && HOLIDAYS[s.work_date]) ? "hol" : "wd"; const z = (byStopCar[k] = byStopCar[k] || { wd: 0, hol: 0 }); z[c] = (z[c] || 0) + s.board; z[ty] += s.board;
     if (dir !== "R2") { bySlot[SLOT(t)] += s.board; byTime[t] = byTime[t] || {}; byTime[t][c] = (byTime[t][c] || 0) + s.board; }
     byCar[c] = (byCar[c] || 0) + s.board;
   });
-  return { byDay, byDayDir, byStop, bySlot, byTime, byCar, total: Object.values(byCar).reduce((x, y) => x + y, 0), n: S.length };
+  return { byDay, byDayDir, byStop, byStopCar, bySlot, byTime, byCar, total: Object.values(byCar).reduce((x, y) => x + y, 0), n: S.length };
 }
 const STOP_ORD = ["CC|" + P_CC, "CC|" + P_B2, "CC|" + P_B1, "LOT|" + P_LOT, "LOT|" + P_B2, "LOT|" + P_B1, ...[...new Set([...R2_STOPS[1], ...R2_STOPS[2]])].map((x) => "R2|" + x)];
 const stopOrder = (o) => Object.entries(o).filter(([, n]) => n > 0).sort((x, y) => { const a = STOP_ORD.indexOf(x[0]), b = STOP_ORD.indexOf(y[0]); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); });
