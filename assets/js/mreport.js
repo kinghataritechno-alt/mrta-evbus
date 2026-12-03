@@ -305,13 +305,13 @@
     .db .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
     .db .kt{background:#4a2c8c;border-radius:4px;padding:10px 12px;border:1.5px solid #f07c1f}.db .kt.o{background:#fff;border-color:#4a2c8c}.db .kt.o span,.db .kt.o small{color:#6b6880}.db .kt.o b{color:#4a2c8c}
     .db .kt span{display:block;font-size:11px;color:#d9cff5;line-height:1.35}.db .kt b{display:block;font-size:26px;color:#fff;font-weight:700;line-height:1.25}.db .kt small{font-size:10.5px;color:#f07c1f}
-    .db .pn{border:1px solid #e3def0;border-radius:10px;padding:12px 14px 10px;margin-bottom:14px}.db .pn h4{margin:0 0 8px;font-size:13px;color:#4a2c8c}
+    .db .pn{overflow:hidden;border:1px solid #e3def0;border-radius:10px;padding:12px 14px 10px;margin-bottom:14px}.db .pn h4{margin:0 0 8px;font-size:13px;color:#4a2c8c}
     .db .lg{font-size:10px;color:#6b6880;margin-top:4px}.db .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
     .db .cc{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid #cfc8e3;position:relative}
     .db .cc .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
     .db .cc .c i{display:block;width:78%;background:#4a2c8c;border-radius:2px 2px 0 0}.db .cc .c i.h{background:#f07c1f}.db .cc .c i.z{background:#b9a7e6}
     .db .cc .c em{font-style:normal;font-size:8.5px;color:#4b4760;margin-bottom:1px}
-    .db .cx{display:flex;gap:2px}.db .cx span{flex:1;text-align:center;font-size:8.5px;color:#6b6880;padding-top:2px}
+    .db .cx{display:flex;gap:2px}.db .cx span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-align:center;font-size:8.5px;color:#6b6880;padding-top:2px}
     .db .hb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11.5px}.db .hb .l{width:190px;flex-shrink:0;color:#1d1b2e;line-height:1.3}.db .hb .t{flex:1;background:#f1eef8;border-radius:4px;height:16px;position:relative}
     .db .hb .t i{display:block;height:100%;border-radius:4px;background:#4a2c8c}.db .hb .t i.o{background:#f07c1f}.db .hb .v{width:86px;text-align:right;font-weight:600;color:#4a2c8c}
     .db .sb{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:4px 0 2px}.db .sb div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden}
@@ -324,6 +324,17 @@
   function cols(vals, labels, hol, h = 170) {
     const mx = Math.max(1, ...vals), top = vals.indexOf(Math.max(...vals));
     return `<div class="cc" style="height:${h}px">${vals.map((v, i) => `<div class="c">${i === top && v ? `<em>${f0(v)}</em>` : ""}<i class="${hol && hol[i] ? "h" : v ? "" : "z"}" style="height:${v ? Math.max(2, (v / mx) * (h - 16)) : 1}px"></i></div>`).join("")}</div><div class="cx">${labels.map((l) => `<span>${l}</span>`).join("")}</div>`;
+  }
+  /* กราฟเส้น (SVG) · ป้ายแกนนอนเอียง อยู่ในกรอบกราฟเสมอ */
+  function lines(vals, labels, h = 240) {
+    const W = 690, L = 44, R = 18, T = 16, B = 46, n = vals.length, mx = Math.max(1, ...vals) * 1.18, step = Math.pow(10, Math.floor(Math.log10(mx))) / 2, top = Math.ceil(mx / step) * step;
+    const x = (i) => L + (n > 1 ? (i * (W - L - R)) / (n - 1) : (W - L - R) / 2), y = (v) => T + (h - T - B) * (1 - v / top);
+    const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" "), iMax = vals.indexOf(Math.max(...vals)), iMin = vals.indexOf(Math.min(...vals.filter((v) => v > 0)));
+    const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${y(top * f)}" y2="${y(top * f)}" stroke="#e3def0" stroke-width="1"/><text x="${L - 6}" y="${y(top * f) + 3}" font-size="9" fill="#8a879b" text-anchor="end">${f0(Math.round(top * f))}</text>`).join("");
+    const lab = labels.map((t, i) => `<text transform="translate(${x(i) + 3},${h - B + 10}) rotate(-55)" font-size="8.6" fill="#6b6880" text-anchor="end">${esc(t)}</text>`).join("");
+    const dot = (i, c) => `<circle cx="${x(i)}" cy="${y(vals[i])}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${x(i)}" y="${y(vals[i]) - 9}" font-size="10" font-weight="700" fill="${c}" text-anchor="middle">${f0(vals[i])}</text>`;
+    return `<svg viewBox="0 0 ${W} ${h + 6}" width="100%" style="display:block;overflow:hidden">${grid}<polygon points="${x(0)},${y(0)} ${pts} ${x(n - 1)},${y(0)}" fill="#f7f5fc"/>
+      <polyline points="${pts}" fill="none" stroke="#4a2c8c" stroke-width="2.2" stroke-linejoin="round"/>${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="#4a2c8c"/>`).join("")}${dot(iMax, "#f07c1f")}${iMin >= 0 && iMin !== iMax ? dot(iMin, "#4a2c8c") : ""}${lab}</svg>`;
   }
   function hbars(items, o) { const mx = Math.max(1, ...items.map((x) => x[1])), tot = items.reduce((t, x) => t + x[1], 0);
     return items.map(([l, v]) => `<div class="hb"><span class="l">${esc(l)}</span><span class="t"><i class="${o ? "o" : ""}" style="width:${(v / mx) * 100}%"></i></span><span class="v">${f0(v)}${tot ? ` · ${f1((v / tot) * 100)}%` : ""}</span></div>`).join(""); }
@@ -358,7 +369,7 @@
     } else if (pg.key === "time") {
       const t = pg.rows.map((r) => r[0].v), T = colOf(pg, 5), tot = T.reduce((a, c) => a + c, 0), mx = Math.max(...T), mn = Math.min(...T.filter((x) => x > 0));
       b = head("สรุปผู้ใช้บริการ แยกตามเวลารอบรถ") + kpis([["จำนวนรอบเวลาออก", f0(t.length), "เวลา"], ["ผู้ใช้บริการทั้งเดือน", f0(tot), "คน"], ["รอบที่คนขึ้นมากที่สุด", t[T.indexOf(mx)] || "–", `${f0(mx)} คน`, 1], ["รอบที่คนขึ้นน้อยที่สุด", t[T.indexOf(mn)] || "–", `${f0(mn)} คน`]])
-        + `<div class="pn"><h4>ผู้ใช้บริการตามเวลาออก (รวมทุกคัน ทั้งเดือน)</h4>${cols(T, t, null, 230)}</div>
+        + `<div class="pn"><h4>ผู้ใช้บริการตามเวลาออก (รวมทุกคัน ทั้งเดือน)</h4>${lines(T, t, 260)}<div class="lg"><i style="background:#f07c1f;border-radius:50%"></i>รอบที่คนขึ้นมากที่สุด<i style="background:#4a2c8c;border-radius:50%"></i>รอบที่คนขึ้นน้อยที่สุด</div></div>
         <div class="pn"><h4>ผู้ใช้บริการรายคัน</h4>${hbars([1, 2, 3, 4].map((j) => [pg.cols[j][0], colOf(pg, j).reduce((a, c) => a + c, 0)]).filter((x) => x[1]))}</div>`;
     } else if (/^STC-0\d$/.test(pg.key)) {
       const T = colOf(pg, 5), Tr = colOf(pg, 6), tot = T.reduce((a, c) => a + c, 0), trips = Tr.reduce((a, c) => a + c, 0), runD = T.filter((_, i) => Tr[i] > 0).length;
