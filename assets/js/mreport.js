@@ -127,33 +127,69 @@
   }
 
   /* ---------- PDF ---------- */
-  const BCSS = `<style>.bk{font-family:"IBM Plex Sans Thai",sans-serif;color:#000;font-size:13.5px;line-height:1.75}
-    .bk h1{font-size:16px;margin:0 0 10px;font-weight:700}.bk h2{font-size:14.5px;margin:6px 0 6px 28px;font-weight:700}.bk h3{font-size:14px;margin:8px 0 4px 28px;font-weight:700}
-    .bk p.tx{text-indent:56px;margin:0 0 10px}.bk .im{text-align:center;margin:8px 0 14px}.bk .im img{max-width:100%;max-height:430px;object-fit:contain}
-    .bk .im .cp{font-weight:700;margin-bottom:6px}.bk .im .cp.long{font-weight:400;text-align:left;text-indent:56px}
-    .bk .pair{display:flex;gap:16px;justify-content:center;margin:8px 0 14px}.bk .pair .im{flex:1;margin:0}.bk .pair img{max-height:260px}
-    .bk .lb{font-weight:700;margin:6px 0 2px 28px}.bk .ind{text-indent:56px;margin:0 0 6px}
+  /* annual-report look for the front pages (cover, contents, 1.1, 2.1, 2.3, 2.4) — manager 4 ธ.ค. 2569 */
+  const BCSS = `<style>
+    .bk,.cv,.tc,.arw{font-family:"IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
+    .bk{font-size:13.5px;line-height:1.85}
+    .bk .op{margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid #e3def0;position:relative}
+    .bk .op .no{font-size:58px;font-weight:300;color:#f07c1f;line-height:1;letter-spacing:-1px}
+    .bk .op h1{font-size:25px;font-weight:700;color:#4a2c8c;margin:6px 0 0;line-height:1.35}
+    .bk .op::after{content:"";position:absolute;left:0;bottom:-2px;width:86px;height:3px;background:#4a2c8c}
+    .bk h2{font-size:17px;font-weight:700;color:#4a2c8c;margin:10px 0 8px;padding-left:12px;border-left:4px solid #f07c1f;line-height:1.4}
+    .bk p.tx{margin:0 0 12px;text-align:justify;text-indent:40px}
+    .bk .fig{margin:10px 0 18px}.bk .fig .ph{width:100%;background:#f5f2fb center/contain no-repeat;border:1px solid #e3def0;border-radius:6px}
+    .bk .fig img{display:block;max-width:100%;max-height:430px;margin:0 auto;border:1px solid #e3def0;border-radius:6px}
+    .bk .fc{font-size:11.5px;color:#6b6880;margin-top:6px;line-height:1.5}.bk .fc b{color:#4a2c8c;margin-right:6px}
+    .bk .pair{display:flex;gap:16px;margin:10px 0 18px}.bk .pair .fig{flex:1;margin:0}.bk .pair img{max-height:250px}
+    .bk .iss{background:#f7f5fc;border-left:4px solid #4a2c8c;border-radius:0 8px 8px 0;padding:12px 16px 10px;margin:0 0 14px}
+    .bk .iss h3{font-size:14.5px;color:#4a2c8c;margin:0 0 4px;font-weight:700}.bk .iss p{margin:0 0 6px;text-align:justify}
+    .bk .iss .fx{font-size:11px;font-weight:700;color:#f07c1f;letter-spacing:.5px;margin-top:4px}
+    .arh{position:absolute;left:34px;right:34px;top:24px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#6b6880;padding-bottom:8px;border-bottom:1px solid #e3def0}
+    .arh b{color:#4a2c8c;letter-spacing:.4px}.arh::after{content:"";position:absolute;left:0;bottom:-1px;width:60px;height:2px;background:#f07c1f}
+    .arf{position:absolute;left:34px;right:34px;bottom:22px;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#6b6880}
+    .arf .pn{background:#4a2c8c;color:#fff;font-weight:700;min-width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;padding:0 6px;font-size:11px}
     .pgno{position:absolute;right:34px;bottom:12px;font-size:10px;color:#555}
-    .cv{height:100%;box-sizing:border-box;border:3px solid #5b3fa0;border-radius:26px;display:flex;flex-direction:column;align-items:center;padding:54px 40px 40px;background:linear-gradient(180deg,#fff 70%,#efe9fb)}
-    .cv .lg{height:96px}.cv .ln{width:420px;border-top:2px solid #5b3fa0;margin:34px 0 26px;position:relative}.cv h1{font-size:60px;color:#2c2350;margin:0;line-height:1.3}
-    .cv .pj{font-size:21px;color:#2c2350;text-align:center;line-height:1.6;margin-top:6px}.cv .ph{margin:34px 0 0;max-width:100%;max-height:420px;object-fit:contain;border-radius:10px}
-    .cv .mo{margin-top:auto;align-self:flex-start;font-size:22px;font-weight:700;color:#2c2350}.cv .mo span{border-bottom:2px dotted #2c2350;padding:0 40px 0 10px;font-weight:600}
-    .tc h1{text-align:center;font-size:20px;margin:6px 0 24px}.tc table{width:100%;border-collapse:collapse;font-size:14px}.tc td{padding:7px 4px;border-bottom:1px dotted #888}.tc td.n{text-align:right;width:60px}.tc tr.l1 td{font-weight:700}.tc tr.l3 td:first-child{padding-left:44px}.tc tr.l2 td:first-child{padding-left:22px}</style>`;
+    .cv{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+    .cv .hero{height:600px;position:relative;border-radius:0;background:linear-gradient(135deg,#2b1760 0%,#4a2c8c 55%,#6d4bc4 100%) center/cover no-repeat;overflow:hidden}
+    .cv .hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,14,58,.05) 40%,rgba(26,14,58,.65) 100%)}
+    .cv .hero .ring{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.14)}
+    .cv .hero .big{position:absolute;right:40px;bottom:-30px;font-size:260px;font-weight:700;color:rgba(255,255,255,.12);line-height:1}
+    .cv .logos{position:absolute;left:40px;top:36px;background:#fff;border-radius:10px;padding:10px 16px;display:flex;gap:16px;align-items:center}
+    .cv .logos img{height:46px}.cv .logos i{width:1px;height:40px;background:#e3def0}
+    .cv .hero .tag{position:absolute;left:40px;bottom:34px;color:#fff;font-size:15px;letter-spacing:3px;font-weight:600}
+    .cv .body{flex:1;padding:44px 48px 0;position:relative}
+    .cv .kick{font-size:13px;letter-spacing:4px;color:#f07c1f;font-weight:700}
+    .cv h1{font-size:54px;color:#4a2c8c;margin:4px 0 0;line-height:1.25;font-weight:700}
+    .cv .mo{font-size:30px;color:#1d1b2e;font-weight:300;margin-top:2px}
+    .cv .rule{width:90px;height:3px;background:#f07c1f;margin:22px 0 18px}
+    .cv .pj{font-size:15.5px;color:#4b4760;line-height:1.7}.cv .pj b{color:#1d1b2e}
+    .cv .foot{position:absolute;left:48px;right:48px;bottom:30px;display:flex;justify-content:space-between;font-size:11px;color:#6b6880;border-top:1px solid #e3def0;padding-top:10px}
+    .cv .strip{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#4a2c8c 0 70%,#f07c1f 70% 100%)}
+    .tc{position:absolute;inset:0;display:flex}
+    .tc .side{width:250px;background:linear-gradient(180deg,#2b1760,#4a2c8c);color:#fff;padding:70px 30px;position:relative}
+    .tc .side h1{font-size:44px;margin:0;line-height:1.2;color:#fff}.tc .side .en{font-size:12px;letter-spacing:5px;color:#f7b27a;margin-top:6px}
+    .tc .side .mo{position:absolute;left:30px;bottom:50px;font-size:14px;color:#d9cff5;line-height:1.6}
+    .tc .list{flex:1;padding:70px 44px 60px 36px}
+    .tc .tcr{display:flex;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid #efecf6;font-size:13px;color:#4b4760}
+    .tc .tcr .t{flex:1}.tc .tcr .p{font-weight:600;color:#4a2c8c;min-width:26px;text-align:right}
+    .tc .tcr.l1{padding-top:14px;font-size:15px;color:#1d1b2e;font-weight:700;border-bottom:1px solid #d9d2ea}.tc .tcr.l1 .no{color:#f07c1f;font-size:22px;font-weight:300;min-width:34px}
+    .tc .tcr.l2{padding-left:44px;color:#1d1b2e}.tc .tcr.l3{padding-left:64px;font-size:12px}
+  </style>`;
   const dataURL = async (url) => { const r = await fetch(url); const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };
 
   /* image/text blocks → pages, measured in the browser so nothing is cut */
-  function blocksOf(k, D, U) {
-    const B = [], cap = (c) => (c ? `<div class="cp${c.length > 70 ? " long" : ""}">${esc(c)}</div>` : "");
+  function blocksOf(k, D, U, FIG) {
+    const B = [], fig = (x, half) => { FIG.n++; return `<div class="fig"><img src="${U[x.p] || ""}" alt="">${`<div class="fc"><b>ภาพที่ ${FIG.n}</b>${esc(x.cap || "")}</div>`}</div>`; };
     if (D.text) B.push({ h: `<p class="tx">${esc(D.text).replace(/\n/g, "<br>")}</p>` });
     for (let i = 0; i < D.imgs.length; i++) {
       const x = D.imgs[i], y = D.imgs[i + 1];
-      if (x.half && y && y.half) { B.push({ h: `<div class="pair"><div class="im">${cap(x.cap)}<img src="${U[x.p] || ""}"></div><div class="im">${cap(y.cap)}<img src="${U[y.p] || ""}"></div></div>` }); i++; }
-      else B.push({ h: `<div class="im">${cap(x.cap)}<img src="${U[x.p] || ""}"></div>` });
+      if (x.half && y && y.half) { B.push({ h: `<div class="pair">${fig(x)}${fig(y)}</div>` }); i++; }
+      else B.push({ h: fig(x) });
     }
     return B;
   }
   async function paginate(blocks) {
-    const H = 1123 - 60 - 56, box = document.createElement("div");
+    const H = 1123 - 86 - 70, box = document.createElement("div");
     box.style.cssText = "position:fixed;left:-30000px;top:0;width:726px;background:#fff"; box.innerHTML = BCSS + `<div class="bk" id="mrMeasure"></div>`; document.body.appendChild(box);
     const m = box.querySelector("#mrMeasure"), pages = []; let cur = [], used = 0;
     try {
@@ -178,16 +214,16 @@
       // images as data URLs (no cross-origin taint in the canvas)
       const paths = ["cover", "s11", "s21", "s23"].filter((k) => sel.has(k)).flatMap((k) => DATA[k].imgs.map((x) => x.p)), S = await signed(paths), U = {};
       await Promise.all(paths.map(async (p) => { if (S[p]) try { U[p] = await dataURL(S[p]); } catch (e) {} }));
-      const L = mLabel(M), toc = [], items = [], stamp = X.stampOf();
+      const L = mLabel(M), toc = [], items = [], stamp = X.stampOf(), FIG = { n: 0 };
       // flowing sections (1.1, 2.1) before tables; (2.3, 2.4) after tables
       const flow = async (parts) => {
         const blocks = [];
-        parts.forEach(([k, heads]) => { heads.forEach(([lvl, t, mark], j) => blocks.push({ h: lvl === 1 ? `<h1>${esc(t)}</h1>` : `<h2>${esc(t)}</h2>`, keep: true, brk: j === 0, mark: mark ? (toc.push(mark), mark) : null }));
-          if (k === "s24") DATA.s24.forEach((x, i) => { const mk = { t: `2.4.${i + 1} ${x.t}`, lvl: 3 }; toc.push(mk); blocks.push({ h: `<h3>2.4.${i + 1} ${esc(x.t)}</h3><p class="ind">${esc(x.d)}</p><div class="lb">แนวทางแก้ไข</div><p class="ind">${esc(x.f)}</p>`, mark: mk }); });
-          else blocks.push(...blocksOf(k, DATA[k], U)); });
+        parts.forEach(([k, heads]) => { heads.forEach(([lvl, t, mark], j) => blocks.push({ h: lvl === 1 ? `<div class="op"><div class="no">${String(parseInt(t, 10)).padStart(2, "0")}</div><h1>${esc(t.replace(/^\d+\.\s*/, ""))}</h1></div>` : `<h2>${esc(t)}</h2>`, keep: true, brk: j === 0, mark: mark ? (toc.push(mark), mark) : null }));
+          if (k === "s24") DATA.s24.forEach((x, i) => { const mk = { t: `2.4.${i + 1} ${x.t}`, lvl: 3 }; toc.push(mk); blocks.push({ h: `<div class="iss"><h3>2.4.${i + 1} ${esc(x.t)}</h3><p>${esc(x.d)}</p><div class="fx">แนวทางแก้ไข</div><p>${esc(x.f)}</p></div>`, mark: mk }); });
+          else blocks.push(...blocksOf(k, DATA[k], U, FIG)); });
         const pages = await paginate(blocks), base = items.length;
         blocks.forEach((b) => { if (b.mark) b.mark.idx = base + b.mark.page; });
-        pages.forEach((pg) => items.push({ html: `<div class="bk">${pg.map((b) => b.h).join("")}</div>`, pad: "60px 34px 56px" }));
+        pages.forEach((pg) => items.push({ html: `<div class="arh"><b>รายงานประจำเดือน ${esc(L)}</b><span>MRTA Shuttle Bus · โครงการ Feeder</span></div><div class="bk">${pg.map((b) => b.h).join("")}</div><div class="arf"><span>บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span class="pn">%%PG%%</span></div>`, pad: "86px 34px 70px", ar: true }));
       };
       const first = [];
       if (sel.has("s11")) first.push(["s11", [[1, `1. การดำเนินงานประจำเดือน ${L}`, { t: `1. การดำเนินงานประจำเดือน ${L}`, lvl: 1 }], [2, "1.1 เส้นทางและตารางเดินรถ", { t: "1.1 เส้นทางและตารางเดินรถ", lvl: 2 }]]]);
@@ -206,11 +242,16 @@
       if (sel.has("s3") && duty) { toc.push({ t: "3. ตารางการปฏิบัติงานของพนักงาน", lvl: 1, idx: items.length }, { t: "4. เรื่องอื่นๆ (ข้อเสนอแนะ)", lvl: 1, idx: items.length }); items.push({ html: X.pageHTML(duty, stamp) }); }
       // front matter, page numbers
       const front = [];
-      if (sel.has("cover")) { const c = DATA.cover.imgs[0]; front.push({ html: `${BCSS}<div class="cv"><img class="lg" src="assets/img/mrta-logo.png" alt=""><div class="ln"></div><h1>รายงานประจำเดือน</h1><div class="ln" style="margin:20px 0 14px"></div><div class="pj"><b>โครงการเช่ารถบัสไฟฟ้า พร้อมพนักงานขับรถ</b><br>โครงการจัดระบบขนส่งมวลชนรอง เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</div>${c && U[c.p] ? `<img class="ph" src="${U[c.p]}" alt="">` : ""}<div class="mo">รายงานประจำเดือน : <span>${esc(L)}</span></div></div>`, pad: "26px", nono: true }); }
-      const tocAt = sel.has("toc") ? front.length : -1; if (sel.has("toc")) front.push({ html: "", pad: "60px 60px 56px" });
+      if (sel.has("cover")) { const c = DATA.cover.imgs[0], ph = c && U[c.p];
+        front.push({ html: `<div class="cv"><div class="hero" ${ph ? `style="background-image:url('${ph}')"` : ""}>${ph ? "" : `<div class="ring" style="width:520px;height:520px;right:-140px;top:-120px"></div><div class="ring" style="width:340px;height:340px;right:-40px;top:-30px"></div><div class="big">${String(M.getMonth() + 1).padStart(2, "0")}</div>`}<div class="shade"></div>
+          <div class="logos"><img src="assets/img/mrta-logo.png" alt=""><i></i><img src="assets/img/st-logo-full.png" alt=""></div><div class="tag">MRTA SHUTTLE BUS SERVICE</div></div>
+          <div class="body"><div class="kick">MONTHLY REPORT</div><h1>รายงานประจำเดือน</h1><div class="mo">${esc(L)}</div><div class="rule"></div>
+          <div class="pj"><b>โครงการเช่ารถบัสไฟฟ้า พร้อมพนักงานขับรถ</b><br>โครงการจัดระบบขนส่งมวลชนรอง เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</div>
+          <div class="foot"><span>จัดทำโดย บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span>เสนอ การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย</span></div></div><div class="strip"></div></div>`, pad: "0", nono: true }); }
+      const tocAt = sel.has("toc") ? front.length : -1; if (sel.has("toc")) front.push({ html: "", pad: "0", nono: true });
       const off = front.length, all = front.concat(items);
-      if (tocAt >= 0) all[tocAt].html = `${BCSS}<div class="tc"><h1>สารบัญ</h1><table><tbody>${toc.map((x) => `<tr class="l${x.lvl}"><td>${esc(x.t)}</td><td class="n">${x.idx + off + 1}</td></tr>`).join("") || `<tr><td>–</td><td></td></tr>`}</tbody></table></div>`;
-      all.forEach((it, i) => { if (!it.nono) it.html = `${BCSS}${it.html}<div class="pgno">${i + 1}</div>`; });
+      if (tocAt >= 0) all[tocAt].html = `<div class="tc"><div class="side"><h1>สารบัญ</h1><div class="en">CONTENTS</div><div class="mo">รายงานประจำเดือน<br>${esc(L)}</div></div><div class="list">${toc.map((x) => { const m = x.lvl === 1 && /^(\d+)\.\s*(.*)$/.exec(x.t); return `<div class="tcr l${x.lvl}">${m ? `<span class="no">${m[1].padStart(2, "0")}</span><span class="t">${esc(m[2])}</span>` : `<span class="t">${esc(x.t)}</span>`}<span class="p">${x.idx + off + 1}</span></div>`; }).join("") || "–"}</div></div>`;
+      all.forEach((it, i) => { it.html = BCSS + (it.ar ? it.html.replace("%%PG%%", i + 1) : it.nono ? it.html : `${it.html}<div class="pgno">${i + 1}</div>`); });
       if (!all.length) { toast("ไม่มีหัวข้อที่เลือก"); return; }
       const one = sel.size === 1 ? SECS.find((x) => sel.has(x[0]))[1].split(" ")[0] : sel.size === SECS.length ? "ทั้งเล่ม" : "เลือกหัวข้อ";
       await X.renderPages(all, `MRTA_รายงานประจำเดือน_${ym(M)}_${one}.pdf`, `รายงานประจำเดือน ${L} (${one})`, btn);

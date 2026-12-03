@@ -225,7 +225,7 @@
     try {
       if (btn) btn.innerHTML = `<span class="spin"></span> กำลังสร้าง PDF…`;
       stage = document.createElement("div"); stage.style.cssText = "position:fixed;left:-20000px;top:0;width:1123px;background:#fff";
-      stage.innerHTML = items.map((it) => { const w = it.land ? 1123 : 794, h = it.land ? 794 : 1123; return `<div class="doc" style="width:${w}px">${CSS}<section class="dpg" style="width:${w}px;height:${h}px;margin:0;box-shadow:none;padding:${it.pad || `22px ${it.land ? 30 : 34}px 30px`};position:relative;overflow:hidden">${it.html}</section></div>`; }).join("");
+      stage.innerHTML = items.map((it) => { const w = it.land ? 1123 : 794, h = it.land ? 794 : 1123; return `<div class="doc" style="width:${w}px">${CSS}<section class="dpg" style="width:${w}px;height:${h}px;margin:0;box-shadow:none;border-radius:0;border:0;padding:${it.pad || `22px ${it.land ? 30 : 34}px 30px`};position:relative;overflow:hidden">${it.html}</section></div>`; }).join("");
       document.body.appendChild(stage);
       if (document.fonts?.ready) await document.fonts.ready;
       await Promise.all([...stage.querySelectorAll("img")].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
