@@ -246,6 +246,9 @@
     .tc2 .tr2.l1{padding-top:12px;font-size:15px;font-weight:700;color:#4a2c8c}.tc2 .tr2.l1 .b{background:#f07c1f;color:#fff}
     .tc2 .tr2.l2 .b{border:1.5px solid #f07c1f;color:#f07c1f;background:#fff}.tc2 .tr2.l2{padding-left:10px}
     .tc2 .tr2.l3{padding-left:56px;font-size:11.5px;color:#6b6880}.tc2 .tr2.l3 .p{font-weight:600}
+    .cv5{position:absolute;inset:0;overflow:hidden;background:#13294b}.cv5 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .cv5 .mb{position:absolute;left:21px;top:398px;width:332px;height:62px;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);background:linear-gradient(100deg,#c99a3c 0%,#f3d77f 38%,#f7e3a0 52%,#e2bd5e 78%,#c4923a 100%);display:flex;align-items:center;justify-content:center}
+    .cv5 .mb span{font-family:"Anuphan",sans-serif;font-weight:700;font-size:31px;color:#13294b;letter-spacing:.3px;padding-top:2px}
     .tc{position:absolute;inset:0;display:flex}
     .tc .side{width:270px;background:#efe9fb;color:#4a2c8c;padding:60px 30px;position:relative}.tc .side .cap{width:60px;height:4px;background:#f07c1f;margin-bottom:16px}
     .tc .side h1{position:absolute;left:30px;bottom:110px;font-size:58px;margin:0;line-height:1.1;color:#4a2c8c;font-weight:700}.tc .side .en{position:absolute;left:32px;bottom:86px;font-size:12px;letter-spacing:6px;color:#f07c1f;font-weight:600}
@@ -419,12 +422,8 @@
       // front matter, page numbers
       const front = [];
       if (sel.has("cover")) { const c = DATA.cover.imgs[0], ph = (c && U[c.p]) || "assets/img/report/bus-front.jpg";
-        const P0 = THEMES[M.getMonth()][0], ov = `linear-gradient(180deg,${rgba(P0, 0.95)} 0%,${rgba(P0, 0.82)} 36%,${rgba(P0, 0.35)} 62%,${rgba(P0, 0.55)} 80%,${rgba(P0, 0.9)} 100%)`;
-        front.push({ html: `<div class="cv4"><div class="ph" style="background-image:url('${ph}')"></div><div class="ov" style="background:${ov}"></div>
-          <div class="lg"><img src="assets/img/report/mrta-logo.png" alt=""><i></i><img src="assets/img/report/st-logo.png" alt=""></div>
-          <div class="tx"><div class="k">MONTHLY REPORT</div><h1>รายงาน<em>ประจำเดือน</em></h1><div class="mo">${esc(L)}</div><div class="tg">เชื่อมต่อทุกการเดินทาง ด้วยรถบัสไฟฟ้า</div>
-          <div class="pj">โครงการเช่ารถบัสไฟฟ้า พร้อมพนักงานขับรถ<br>โครงการจัดระบบขนส่งมวลชนรอง เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</div></div>
-          <div class="co"><i class="n"></i><i class="g"></i><i class="w"></i></div><div class="ft"><b>เสนอ</b> การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย<br><b>จัดทำโดย</b> บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</div></div>`, pad: "0", nono: true }); }
+        // ปกจากภาพที่ผู้จัดการให้มา (4 ธ.ค. 2569) · แถบชื่อเดือนวาดทับให้ตรงกับเดือนของเล่ม
+        front.push({ html: `<div class="cv5">${c && U[c.p] ? `<img src="${U[c.p]}" alt="">` : `<img src="assets/img/report/cover.jpg" alt=""><div class="mb"><span>${esc(L)}</span></div>`}</div>`, pad: "0", nono: true }); }
       const tocAt = sel.has("toc") ? front.length : -1; if (sel.has("toc")) front.push({ html: "", pad: "0", nono: true });
       const off = front.length, all = front.concat(items);
       if (tocAt >= 0) all[tocAt].html = `<div class="tc2"><h1>สารบัญ<em>CONTENTS</em></h1><div class="mo">รายงานประจำเดือน ${esc(L)}</div>${toc.map((x) => { const m = /^([\d.]+)\s+(.*)$/.exec(x.t), no = m ? (x.lvl === 1 ? m[1].replace(/\.$/, "").padStart(2, "0") : m[1]) : "", tt = m ? m[2] : x.t;
