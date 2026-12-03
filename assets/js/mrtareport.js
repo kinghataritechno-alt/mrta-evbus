@@ -260,7 +260,7 @@
     const s = $("sheet"), key = "mrta-sug-" + iso(month).slice(0, 7);
     let saved = ""; try { saved = localStorage.getItem(key) || ""; } catch (e) {}
     s.innerHTML = `<div class="in"><div class="sh"><b>รายงานส่ง รฟม. · ${MONTH[month.getMonth()]} ${month.getFullYear() + 543}</b><button class="lnk" id="mrX">ปิด</button></div>
-      <p class="sm" style="margin:0 0 8px">ตามแบบเล่มรายงานประจำเดือน: 2.2 ผู้โดยสาร (แยกรายคัน · จุดจอด · ช่วงเวลา · เวลารอบรถ · STC-01/02/04 · STC-03 สายศิริราช) และ 3 ตารางการปฏิบัติงานของพนักงาน</p>
+      <p class="sm" style="margin:0 0 8px">ตามแบบเล่มรายงานประจำเดือน: 2.2 ผู้โดยสาร (แยกรายคัน · จุดจอด · ช่วงเวลา · เวลารอบรถ · STC-01/02/04 · STC-03 เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช) และ 3 ตารางการปฏิบัติงานของพนักงาน</p>
       <div class="fld"><label for="mrSug">4. เรื่องอื่นๆ (ข้อเสนอแนะ) — ไม่บังคับ</label><textarea id="mrSug" rows="4" placeholder="เช่น อยากให้เพิ่มการประชาสัมพันธ์ภายในรถ…">${esc(saved)}</textarea></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn block pri" id="mrPdf">📄 สร้าง PDF</button><button class="btn block" id="mrXls">📊 Excel</button></div></div>`;
     s.hidden = false; $("mrX").onclick = () => (s.hidden = true);
