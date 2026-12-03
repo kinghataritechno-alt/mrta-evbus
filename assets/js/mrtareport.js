@@ -189,7 +189,7 @@
       <h2 class="rh" style="margin-top:34px">4. เรื่องอื่นๆ (ข้อเสนอแนะ)</h2><p class="sug">${pg.note ? esc(pg.note).replace(/\n/g, "<br>") : "–"}</p>`;
   }
   const CSS = `<style>
-    .rp{font-family:"IBM Plex Sans Thai",sans-serif;color:#000}
+    .rp{font-family:"Anuphan","IBM Plex Sans Thai",sans-serif;color:#000}
     .rp .lg{display:flex;justify-content:space-between;align-items:flex-start;height:58px}.rp .lg img{height:54px}
     .rp .tt{text-align:center;font-weight:600;font-size:12.5px;margin:2px 0 6px}
     .rp table.mrt{width:auto;border-collapse:collapse;table-layout:fixed;font-size:10px;line-height:1.15}
@@ -227,7 +227,7 @@
       stage = document.createElement("div"); stage.style.cssText = "position:fixed;left:-20000px;top:0;width:1123px;background:#fff";
       stage.innerHTML = items.map((it) => { const w = it.land ? 1123 : 794, h = it.land ? 794 : 1123; return `<div class="doc" style="width:${w}px">${CSS}<section class="dpg" style="width:${w}px;height:${h}px;margin:0;box-shadow:none;border-radius:0;border:0;padding:${it.pad || `22px ${it.land ? 30 : 34}px 30px`};position:relative;overflow:hidden">${it.html}</section></div>`; }).join("");
       document.body.appendChild(stage);
-      if (document.fonts?.ready) await document.fonts.ready;
+      if (document.fonts) { try { await Promise.all(["300", "400", "600", "700"].map((w) => document.fonts.load(`${w} 16px Anuphan`, "ไทย"))); } catch (e) {} await document.fonts.ready; }
       await Promise.all([...stage.querySelectorAll("img")].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
       const els = [...stage.querySelectorAll(":scope > .doc")]; let wk = null;
       items.forEach((it, i) => {

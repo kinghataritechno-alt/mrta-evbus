@@ -127,9 +127,23 @@
   }
 
   /* ---------- PDF ---------- */
+
+  /* ธีมสีประจำเดือน (ไม่ซ้ำกันทั้ง 12 เดือน) [สีหลัก, สีเน้น] — พ.ย. = น้ำเงินตามแบบอ้างอิง */
+  const THEMES = [["#7b3f2a", "#2a9d8f"], ["#b0263b", "#f0b429"], ["#0f7a6c", "#f28c28"], ["#c9561a", "#1f4e79"], ["#3d7a24", "#e0a526"], ["#5a2d91", "#f07c1f"],
+    ["#0b6e99", "#f4a259"], ["#a87512", "#1d3557"], ["#a0236e", "#f2a541"], ["#1d3557", "#e76f51"], ["#2747a8", "#f2a33a"], ["#37474f", "#d4a017"]];
+  const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), toHex = (a) => "#" + a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  const mix = (h, t) => toHex(hx(h).map((v) => v + (255 - v) * t)), dark = (h, t) => toHex(hx(h).map((v) => v * (1 - t)));
+  function themed(html, m) {
+    const [P, A] = THEMES[m.getMonth()];
+    const map = { "#4a2c8c": P, "#5b3fa0": P, "#f07c1f": A, "#2b1760": dark(P, 0.35), "#2c2350": dark(P, 0.45), "#6d4bc4": mix(P, 0.22), "#8a6fd1": mix(P, 0.35), "#b9a7e6": mix(P, 0.6),
+      "#d9cff5": mix(P, 0.78), "#f7b27a": mix(A, 0.35), "#f7f5fc": mix(P, 0.95), "#f5f2fb": mix(P, 0.95), "#efe9fb": mix(P, 0.93), "#f1eef8": mix(P, 0.92), "#efecf6": mix(P, 0.9),
+      "#e3def0": mix(P, 0.85), "#d9d2ea": mix(P, 0.8), "#cfc8e3": mix(P, 0.75) };
+    return html.replace(/#[0-9a-f]{6}\b/gi, (c) => map[c.toLowerCase()] || c);
+  }
+
   /* annual-report look for the front pages (cover, contents, 1.1, 2.1, 2.3, 2.4) — manager 4 ธ.ค. 2569 */
   const BCSS = `<style>
-    .bk,.cv,.tc,.arw{font-family:"IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
+    .bk,.cv,.cv2,.cv3,.tc,.arw,.arh,.arf{font-family:"Anuphan","IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
     .bk{font-size:13.5px;line-height:1.85}
     .bk .op{margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid #e3def0;position:relative}
     .bk .op .no{font-size:58px;font-weight:300;color:#f07c1f;line-height:1;letter-spacing:-1px}
@@ -165,10 +179,33 @@
     .cv .pj{font-size:15.5px;color:#4b4760;line-height:1.7}.cv .pj b{color:#1d1b2e}
     .cv .foot{position:absolute;left:48px;right:48px;bottom:30px;display:flex;justify-content:space-between;font-size:11px;color:#6b6880;border-top:1px solid #e3def0;padding-top:10px}
     .cv .strip{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#4a2c8c 0 70%,#f07c1f 70% 100%)}
+
+    .cv2{position:absolute;inset:0;overflow:hidden;background:#fff}
+    .cv2 .ph{position:absolute;left:0;right:0;top:0;bottom:62px;background:#dfe4ee center bottom/cover no-repeat}
+    .cv2 .c1{position:absolute;width:920px;height:920px;border-radius:50%;left:170px;top:-380px;background:#4a2c8c;opacity:.96}
+    .cv2 .c2{position:absolute;width:300px;height:300px;border-radius:50%;left:610px;top:-120px;background:#8a6fd1}
+    .cv2 .lg{position:absolute;left:36px;top:34px;background:#fff;border-radius:10px;padding:8px 14px;display:flex;gap:12px;align-items:center}
+    .cv2 .lg img{height:42px}.cv2 .lg i{width:1px;height:36px;background:#e3def0}
+    .cv2 .tx{position:absolute;right:52px;top:170px;width:470px;text-align:right;color:#fff}
+    .cv2 .tx .yr{font-size:40px;font-weight:300;line-height:1.2}.cv2 .tx h1{font-size:62px;font-weight:700;margin:0;line-height:1.15;color:#fff;letter-spacing:-.5px}
+    .cv2 .tx .en{font-size:13px;letter-spacing:4px;color:#f7b27a;font-weight:600;margin-top:10px}.cv2 .tx p{font-size:15px;line-height:1.6;margin:14px 0 0;color:#efe9fb}
+    .cv2 .ft{position:absolute;left:0;right:0;bottom:0;height:62px;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 36px;font-size:11.5px;color:#4a2c8c;font-weight:600}
+    .cv2 .ft::after{content:"";position:absolute;left:0;bottom:0;width:38%;height:5px;background:#4a2c8c}
+    .cv3{position:absolute;inset:0;overflow:hidden;background:#fff}
+    .cv3 .blk{position:absolute;left:0;right:0;top:0;height:860px;background:#4a2c8c;overflow:hidden}
+    .cv3 .p1{position:absolute;width:470px;height:470px;border-radius:50%;left:-170px;top:-170px;background:#ccc center/cover no-repeat}
+    .cv3 .p2{position:absolute;width:640px;height:640px;border-radius:50%;left:360px;top:300px;background:#ccc 35% center/cover no-repeat}
+    .cv3 .p3{position:absolute;width:260px;height:260px;border-radius:50%;left:640px;top:640px;background:#4a2c8c}
+    .cv3 .tx{position:absolute;left:52px;top:390px;width:330px;color:#fff}
+    .cv3 .tx h2{font-size:34px;font-weight:400;line-height:1.3;margin:0;color:#fff}.cv3 .tx p{font-size:13.5px;line-height:1.65;color:#efe9fb;margin:16px 0 0}
+    .cv3 .url{position:absolute;right:40px;top:26px;font-size:11px;color:#efe9fb;letter-spacing:1px}
+    .cv3 .bt{position:absolute;left:52px;right:44px;bottom:70px;display:flex;justify-content:space-between;align-items:center}
+    .cv3 .bt span{font-size:14px;color:#4a2c8c;font-weight:600}.cv3 .bt img{height:64px}
+    .cv3 .bar{position:absolute;left:0;bottom:0;width:30%;height:5px;background:#4a2c8c}
     .tc{position:absolute;inset:0;display:flex}
-    .tc .side{width:250px;background:linear-gradient(180deg,#2b1760,#4a2c8c);color:#fff;padding:70px 30px;position:relative}
-    .tc .side h1{font-size:44px;margin:0;line-height:1.2;color:#fff}.tc .side .en{font-size:12px;letter-spacing:5px;color:#f7b27a;margin-top:6px}
-    .tc .side .mo{position:absolute;left:30px;bottom:50px;font-size:14px;color:#d9cff5;line-height:1.6}
+    .tc .side{width:270px;background:#efe9fb;color:#4a2c8c;padding:60px 30px;position:relative}.tc .side .cap{width:60px;height:4px;background:#f07c1f;margin-bottom:16px}
+    .tc .side h1{position:absolute;left:30px;bottom:110px;font-size:58px;margin:0;line-height:1.1;color:#4a2c8c;font-weight:700}.tc .side .en{position:absolute;left:32px;bottom:86px;font-size:12px;letter-spacing:6px;color:#f07c1f;font-weight:600}
+    .tc .side .mo{font-size:14px;color:#4a2c8c;line-height:1.6;font-weight:600}
     .tc .list{flex:1;padding:70px 44px 60px 36px}
     .tc .tcr{display:flex;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid #efecf6;font-size:13px;color:#4b4760}
     .tc .tcr .t{flex:1}.tc .tcr .p{font-weight:600;color:#4a2c8c;min-width:26px;text-align:right}
@@ -207,7 +244,7 @@
 
   /* ---------- dashboard page before each data page (manager 4 ธ.ค. 2569) ---------- */
   const DCSS = `<style>
-    .db{font-family:"IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
+    .db{font-family:"Anuphan","IBM Plex Sans Thai",sans-serif;color:#1d1b2e}
     .db .hd .k{font-size:11px;letter-spacing:3px;color:#f07c1f;font-weight:700}.db .hd h2{font-size:21px;color:#4a2c8c;margin:2px 0 2px;font-weight:700;line-height:1.35}.db .hd p{margin:0 0 14px;color:#6b6880;font-size:12px}
     .db .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
     .db .kt{background:#f7f5fc;border-radius:10px;padding:10px 12px;border-top:3px solid #4a2c8c}.db .kt.o{border-top-color:#f07c1f}
@@ -334,16 +371,18 @@
       if (sel.has("s3") && duty) { toc.push({ t: "3. ตารางการปฏิบัติงานของพนักงาน", lvl: 1, idx: items.length }, { t: "4. เรื่องอื่นๆ (ข้อเสนอแนะ)", lvl: 1, idx: items.length }); dashPage(duty, "3."); items.push({ html: X.pageHTML(duty, stamp) }); }
       // front matter, page numbers
       const front = [];
-      if (sel.has("cover")) { const c = DATA.cover.imgs[0], ph = c && U[c.p];
-        front.push({ html: `<div class="cv"><div class="hero" ${ph ? `style="background-image:url('${ph}')"` : ""}>${ph ? "" : `<div class="ring" style="width:520px;height:520px;right:-140px;top:-120px"></div><div class="ring" style="width:340px;height:340px;right:-40px;top:-30px"></div><div class="big">${String(M.getMonth() + 1).padStart(2, "0")}</div>`}<div class="shade"></div>
-          <div class="logos"><img src="assets/img/mrta-logo.png" alt=""><i></i><img src="assets/img/st-logo-full.png" alt=""></div><div class="tag">MRTA SHUTTLE BUS SERVICE</div></div>
-          <div class="body"><div class="kick">MONTHLY REPORT</div><h1>รายงานประจำเดือน</h1><div class="mo">${esc(L)}</div><div class="rule"></div>
-          <div class="pj"><b>โครงการเช่ารถบัสไฟฟ้า พร้อมพนักงานขับรถ</b><br>โครงการจัดระบบขนส่งมวลชนรอง เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</div>
-          <div class="foot"><span>จัดทำโดย บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span>เสนอ การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย</span></div></div><div class="strip"></div></div>`, pad: "0", nono: true }); }
+      if (sel.has("cover")) { const c = DATA.cover.imgs[0], ph = (c && U[c.p]) || "assets/img/report/bus-front.jpg";
+        front.push({ html: `<div class="cv2"><div class="ph" style="background-image:url('${ph}')"></div><div class="c1"></div><div class="c2"></div>
+          <div class="lg"><img src="assets/img/report/mrta-logo.png" alt=""><i></i><img src="assets/img/report/st-logo.png" alt=""></div>
+          <div class="tx"><div class="yr">${esc(L)}</div><h1>รายงาน<br>ประจำเดือน</h1><div class="en">MONTHLY REPORT</div><p>โครงการเช่ารถบัสไฟฟ้า พร้อมพนักงานขับรถ<br>โครงการจัดระบบขนส่งมวลชนรอง<br>เชื่อมต่อสถานีรถไฟฟ้า (Feeder)</p></div>
+          <div class="ft"><span>บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><span>MRTA Shuttle Bus Service</span><span>เสนอ การรถไฟฟ้าขนส่งมวลชนแห่งประเทศไทย</span></div></div>`, pad: "0", nono: true });
+        front.push({ html: `<div class="cv3"><div class="blk"><div class="p1" style="background-image:url('assets/img/report/bus-front.jpg')"></div><div class="p2" style="background-image:url('assets/img/report/bus-side.jpg')"></div><div class="p3"></div>
+          <div class="url">MRTA SHUTTLE BUS · ${esc(L)}</div><div class="tx"><h2>เชื่อมต่อทุกการเดินทาง<br>ด้วยรถบัสไฟฟ้า</h2><p>รถบริการรับ-ส่ง เชื่อมต่อสถานีรถไฟฟ้า<br>บริการสะดวก รวดเร็ว ปลอดภัย</p></div></div>
+          <div class="bt"><span>ผู้รับจ้างให้บริการเดินรถ บริษัท สมาร์ท เทอร์มินอล คอร์ปอเรชั่น จำกัด</span><img src="assets/img/report/st-logo.png" alt=""></div><div class="bar"></div></div>`, pad: "0", nono: true }); }
       const tocAt = sel.has("toc") ? front.length : -1; if (sel.has("toc")) front.push({ html: "", pad: "0", nono: true });
       const off = front.length, all = front.concat(items);
-      if (tocAt >= 0) all[tocAt].html = `<div class="tc"><div class="side"><h1>สารบัญ</h1><div class="en">CONTENTS</div><div class="mo">รายงานประจำเดือน<br>${esc(L)}</div></div><div class="list">${toc.map((x) => { const m = x.lvl === 1 && /^(\d+)\.\s*(.*)$/.exec(x.t); return `<div class="tcr l${x.lvl}">${m ? `<span class="no">${m[1].padStart(2, "0")}</span><span class="t">${esc(m[2])}</span>` : `<span class="t">${esc(x.t)}</span>`}<span class="p">${x.idx + off + 1}</span></div>`; }).join("") || "–"}</div></div>`;
-      all.forEach((it, i) => { it.html = BCSS + (it.ar ? it.html.replace("%%PG%%", i + 1) : it.nono ? it.html : `${it.html}<div class="pgno">${i + 1}</div>`); });
+      if (tocAt >= 0) all[tocAt].html = `<div class="tc"><div class="side"><div class="cap"></div><div class="mo">รายงานประจำเดือน<br>${esc(L)}</div><h1>สารบัญ</h1><div class="en">CONTENTS</div></div><div class="list">${toc.map((x) => { const m = x.lvl === 1 && /^(\d+)\.\s*(.*)$/.exec(x.t); return `<div class="tcr l${x.lvl}">${m ? `<span class="no">${m[1].padStart(2, "0")}</span><span class="t">${esc(m[2])}</span>` : `<span class="t">${esc(x.t)}</span>`}<span class="p">${x.idx + off + 1}</span></div>`; }).join("") || "–"}</div></div>`;
+      all.forEach((it, i) => { it.html = themed(BCSS, M) + themed(it.ar ? it.html.replace("%%PG%%", i + 1) : it.nono ? it.html : `${it.html}<div class="pgno">${i + 1}</div>`, M); });
       if (!all.length) { toast("ไม่มีหัวข้อที่เลือก"); return; }
       const one = sel.size === 1 ? SECS.find((x) => sel.has(x[0]))[1].split(" ")[0] : sel.size === SECS.length ? "ทั้งเล่ม" : "เลือกหัวข้อ";
       await X.renderPages(all, `MRTA_รายงานประจำเดือน_${ym(M)}_${one}.pdf`, `รายงานประจำเดือน ${L} (${one})`, btn);

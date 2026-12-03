@@ -609,3 +609,6 @@ table.trm tr.tr-tot td{border-top:2px solid var(--line);background:rgba(31,194,2
 /* report picker (รายงานรอบเดินรถ) */
 .rp-pick{display:flex;gap:8px;margin-top:12px;align-items:stretch}.rp-pick select{flex:1;min-width:0;font:inherit;font-size:1rem;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit}
 .rp-pick .btn{min-width:110px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* แบบอักษรไม่มีหัวสำหรับเล่มรายงาน (Anuphan · SIL OFL 1.1 · assets/fonts/Anuphan-OFL.txt) */
+@font-face{font-family:"Anuphan";src:url("../fonts/Anuphan.woff2") format("woff2");font-weight:100 700;font-style:normal;font-display:swap}
