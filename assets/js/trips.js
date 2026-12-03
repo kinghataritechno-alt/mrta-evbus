@@ -287,7 +287,7 @@ async function tripPdf(label, days, cars, G, sumC, logs, P) {
       <h2>แยกตามเวลาออก</h2><table class="dtb sm xs"><thead><tr><th>เวลา</th><th class="r">01</th><th class="r">02</th><th class="r">04</th><th class="r">รวม</th></tr></thead><tbody>${timeRows}</tbody></table></div></div>
       <p class="dnote">ข้อมูลจากการบันทึกของพนักงานขับรถทุกจุดจอดในแอพ (แทนแบบฟอร์มกระดาษ) · ทุกตารางคำนวณจากข้อมูลชุดเดียวกัน ยอดรวมจึงตรงกันทุกตาราง</p>${dSign(["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้อนุมัติ"])}${foot(2, 2)}`;
   }
-  const pg = (x) => `<section class="dpg" style="width:${W}px;height:${H}px;margin:0;box-shadow:none">${x}</section>`;
+  const pg = (x) => `<section class="dpg trc" style="width:${W}px;height:${H}px;margin:0;box-shadow:none">${x}</section>`;
   const html = `<div class="doc" style="width:${W}px">${pg(p1)}${p2 ? pg(p2) : ""}</div>`;
   const fname = `MRTA_รายงานรอบเดินรถ_${trMonth.getFullYear() + 543}-${String(trMonth.getMonth() + 1).padStart(2, "0")}.pdf`;
   if (!window.html2pdf) { toast("โหลดตัวสร้าง PDF ไม่ได้"); return; }
