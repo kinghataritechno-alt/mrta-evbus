@@ -13,7 +13,7 @@ create or replace function app.ws_label(p_status text, p_vehicle uuid) returns t
 language sql stable security definer set search_path = '' as $$
   select case p_status
     when 'work' then 'ทำงาน ' || coalesce((select code from public.vehicles where id = p_vehicle), '')
-    when 'off' then 'วันหยุด' when 'leave' then 'ลา' when 'standby' then 'สำรอง' else 'ยังไม่จัด' end
+    when 'off' then 'วันหยุด' when 'holiday' then 'วันหยุดนักขัตฤกษ์ (H)' when 'leave' then 'ลา' when 'standby' then 'สำรอง' else 'ยังไม่จัด' end
 $$;
 
 create or replace function app.ws_set(p_date date, p_emp uuid, p_status text, p_vehicle uuid, p_queue text,
@@ -60,8 +60,8 @@ begin
   end if;
 
   -- 1) same person: day off <-> work day
-  if a.status = 'off' and b.status = 'work' then o_date := p_date_a; w_date := p_date_b; xw := b;
-  elsif a.status = 'work' and b.status = 'off' then o_date := p_date_b; w_date := p_date_a; xw := a;
+  if a.status in ('off', 'holiday') and b.status = 'work' then o_date := p_date_a; w_date := p_date_b; xw := b;
+  elsif a.status = 'work' and b.status in ('off', 'holiday') then o_date := p_date_b; w_date := p_date_a; xw := a;
   else raise exception 'สลับวันหยุด: ลากช่อง "วันหยุด" ไปวางบนช่องวันทำงานของคนเดียวกัน (หรือกลับกัน)'; end if;
   v := xw.vehicle_id; nm_x := nm_a;
   if v is null then raise exception 'วันทำงานนี้ยังไม่ได้ระบุรถ'; end if;

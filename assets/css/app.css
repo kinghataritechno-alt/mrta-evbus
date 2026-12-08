@@ -612,3 +612,6 @@ table.trm tr.tr-tot td{border-top:2px solid var(--line);background:rgba(31,194,2
 
 /* แบบอักษรไม่มีหัวสำหรับเล่มรายงาน (Anuphan · SIL OFL 1.1 · assets/fonts/Anuphan-OFL.txt) */
 @font-face{font-family:"Anuphan";src:url("../fonts/Anuphan.woff2") format("woff2");font-weight:100 700;font-style:normal;font-display:swap}
+
+/* วันหยุดนักขัตฤกษ์ (H) ในตารางงาน */
+.swc.sw-hol{background:rgba(255,214,10,.16);color:#ffd60a;font-weight:800;letter-spacing:.5px}

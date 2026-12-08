@@ -145,7 +145,7 @@
 
     // 8) staff duty table (section 3) + suggestions (section 4)
     { const people = R.emps.filter((e) => ["regular", "relief", "spare"].includes(e.kind) && R.ws.some((w) => w.employee_id === e.id));
-      const cell = (e, d) => { const w = R.ws.find((x) => x.employee_id === e.id && x.work_date === d); if (!w) return ""; return w.status === "work" ? "D" : w.status === "leave" ? "L" : w.status === "standby" ? "S" : hol(d) && !isWE(d) ? "H" : "X"; };
+      const cell = (e, d) => { const w = R.ws.find((x) => x.employee_id === e.id && x.work_date === d); if (!w) return ""; return w.status === "work" ? "D" : w.status === "holiday" ? "H" : w.status === "leave" ? "L" : w.status === "standby" ? "S" : hol(d) && !isWE(d) ? "H" : "X"; };
       const G = people.map((e) => days.map((d) => cell(e, d)));
       const bus = (e) => { const n = {}; R.ws.forEach((w) => { if (w.employee_id === e.id && w.status === "work" && w.vehicle_id) { const c = vcode(w.vehicle_id); n[c] = (n[c] || 0) + 1; } }); const k = Object.entries(n).sort((x, y) => y[1] - x[1]); return k.length ? k[0][0] : "–"; };
       const cnt = (k) => days.map((_, i) => G.filter((r) => r[i] === k).length);

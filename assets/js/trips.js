@@ -609,7 +609,7 @@ window.paxStats = paxStats;
 let SHIFT = null;
 async function shiftCard() {
   if (role() !== "DRIVER" || !ME.employee) return "";
-  const st = ME.schedule?.status; if (st === "off" || st === "leave") return "";
+  const st = ME.schedule?.status; if (st === "off" || st === "holiday" || st === "leave") return "";
   const r = await q(sb.from("work_shifts").select("*").eq("work_date", ME.date).eq("employee_id", ME.employee.id)).catch(() => null);
   if (r === null) return "";
   SHIFT = r[0] || null;

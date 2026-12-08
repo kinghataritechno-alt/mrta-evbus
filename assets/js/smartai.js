@@ -40,7 +40,7 @@
   /* ---------- ตรวจรอบเดินรถในเครื่อง (ข้อมูลจริง สิทธิ์เดียวกับหน้ารายงานรอบเดินรถ) ---------- */
   async function tripCheck() {
     const d = ME.date, vs = isMgr() || role() === "CUSTOMER" ? VEH : myVehicles();
-    if (!vs.length) return `วันนี้คุณไม่มีรถที่ได้รับมอบหมายครับ (${ME.schedule?.status === "off" ? "วันหยุด" : ME.schedule?.status === "standby" ? "เป็นคนขับสำรอง" : "ดูเมนูตารางงาน"})`;
+    if (!vs.length) return `วันนี้คุณไม่มีรถที่ได้รับมอบหมายครับ (${ME.schedule?.status === "off" ? "วันหยุด" : ME.schedule?.status === "holiday" ? "วันหยุดนักขัตฤกษ์" : ME.schedule?.status === "standby" ? "เป็นคนขับสำรอง" : "ดูเมนูตารางงาน"})`;
     const ids = vs.map((v) => v.id);
     const [qv, logs, stops] = await Promise.all([
       q(sb.from("vehicle_queue").select("vehicle_id,queue_code").eq("work_date", d).in("vehicle_id", ids)),

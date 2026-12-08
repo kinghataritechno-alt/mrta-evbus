@@ -110,7 +110,7 @@ function docFleet(days, ws, emps) {
   const rowsD = days.map((d) => {
     const w = ws.filter((r) => r.work_date === d), empty = !w.length;
     const cells = CARS.map((c) => { const r = w.find((x) => x.status === "work" && vcode(x.vehicle_id) === c); if (!r) return `<td class="pk">${empty ? "–" : "จอด"}</td>`; const sub = (r.note || "").includes("แทน"); return `<td class="${sub ? "sub" : ""}">${first(E[r.employee_id]?.full_name)}${sub ? " (แทน)" : ""}</td>`; }).join("");
-    const off = w.filter((r) => r.status === "off" || r.status === "leave").map((r) => first(E[r.employee_id]?.full_name) + (r.status === "leave" ? ` (${esc(r.leave_type || "ลา")})` : "")).join(", ") || "–";
+    const off = w.filter((r) => r.status === "off" || r.status === "holiday" || r.status === "leave").map((r) => first(E[r.employee_id]?.full_name) + (r.status === "leave" ? ` (${esc(r.leave_type || "ลา")})` : r.status === "holiday" ? " (H)" : "")).join(", ") || "–";
     const sb2 = w.filter((r) => r.status === "standby").map((r) => first(E[r.employee_id]?.full_name)).join(", ");
     return `<tr class="${isWE(d) ? "we" : ""}"><td class="c">${dnum(d)}</td><td>${DOW[dObj(d).getDay()]}</td>${cells}<td class="off">${off}</td><td class="sbx">${sb2}</td></tr>`;
   }).join("");
@@ -127,6 +127,7 @@ function docFleet(days, ws, emps) {
 function sheetCode(r, e) {
   if (!r) return "";
   if (r.status === "off") return "O";
+  if (r.status === "holiday") return "H";
   if (r.status === "leave") return LEAVE_CODE[r.leave_type] || "ลา";
   if (r.status === "work") return "M3";
   if (r.status === "standby") return e.kind === "spare" ? "" : "M3";
@@ -151,13 +152,13 @@ function docPerson(days, ws, e) {
   const n = (f) => ws.filter(f).length, trips = ws.filter((r) => r.status === "work").reduce((s, r) => s + (QTRIPS[r.queue_code] || (typeof tripsOf === "function" ? tripsOf(r.queue_code).length : 0)), 0);
   const rows = days.map((d) => {
     const r = R[d], c = r && r.status === "work" ? vcode(r.vehicle_id) : "", sub = !!(r && (r.note || "").includes("แทน"));
-    const st = !r ? `<span class="pk">ยังไม่จัด</span>` : { work: "ทำงาน", off: `<b class="offt">วันหยุด</b>`, standby: "สำรอง", leave: `<b class="offt">ลา${r.leave_type ? " · " + esc(r.leave_type) : ""}</b>` }[r.status];
+    const st = !r ? `<span class="pk">ยังไม่จัด</span>` : { work: "ทำงาน", off: `<b class="offt">วันหยุด</b>`, holiday: `<b class="offt">H · วันหยุดนักขัตฤกษ์</b>`, standby: "สำรอง", leave: `<b class="offt">ลา${r.leave_type ? " · " + esc(r.leave_type) : ""}</b>` }[r.status];
     return `<tr class="${isWE(d) ? "we" : ""} ${sub ? "subr" : ""}"><td class="c">${dnum(d)}</td><td>${DOWL[dObj(d).getDay()]}</td><td>${st}</td><td>${c ? `<i style="background:${VHEX[c]}"></i><b>${c}</b>` : "–"}</td><td>${c ? `<span class="q">${esc(r.queue_code || "")}</span>` : ""}</td><td>${c ? `${String(r.first_time || "").slice(0, 5)} ${esc(r.first_origin || "")}` : ""}</td><td class="r">${c ? QTRIPS[r.queue_code] ?? "" : ""}</td><td>${sub ? "ขับแทนวันหยุดคนขับประจำ" : esc(r?.note || "")}</td></tr>`;
   }).join("");
   const home = e.home_vehicle_id ? vcode(e.home_vehicle_id) : e.kind === "relief" ? "ขับได้ทุกคัน" : "ตามรถว่างของวัน";
   return `${dHead("ตารางปฏิบัติงานรายบุคคล " + periodLabel(pdfMonth), "MRTA Shuttle Bus · " + periodSpan(pdfMonth))}
    <div class="dinfo"><div><small>ชื่อ-นามสกุล</small><b>${esc(e.full_name)}</b></div><div><small>ตำแหน่ง</small><b>${KIND_TH[e.kind] || ""}</b></div><div><small>รถประจำ</small><b>${home}</b></div><div><small>วันหยุดประจำสัปดาห์</small><b>${e.weekly_day_off == null ? "–" : DOWL[e.weekly_day_off]}</b></div></div>
-   <div class="dcards">${[["วันทำงาน", n((r) => r.status === "work"), "วัน"], ["ขับแทน", n((r) => r.status === "work" && (r.note || "").includes("แทน")), "วัน"], ["สำรอง", n((r) => r.status === "standby"), "วัน"], ["วันหยุด/ลา", n((r) => r.status === "off" || r.status === "leave"), "วัน"], ["เที่ยว/รอบที่วิ่ง", trips, "ตามคิว"]].map(([l, v, u]) => `<div class="dcard" style="--c:#0b2a6b"><span>${l}</span><strong>${v}</strong><span>${u}</span></div>`).join("")}</div>
+   <div class="dcards">${[["วันทำงาน", n((r) => r.status === "work"), "วัน"], ["ขับแทน", n((r) => r.status === "work" && (r.note || "").includes("แทน")), "วัน"], ["สำรอง", n((r) => r.status === "standby"), "วัน"], ["วันหยุด/ลา", n((r) => r.status === "off" || r.status === "holiday" || r.status === "leave"), "วัน"], ["เที่ยว/รอบที่วิ่ง", trips, "ตามคิว"]].map(([l, v, u]) => `<div class="dcard" style="--c:#0b2a6b"><span>${l}</span><strong>${v}</strong><span>${u}</span></div>`).join("")}</div>
    <table class="dtb dperson"><thead><tr><th>วันที่</th><th>วัน</th><th>สถานะ</th><th>รถ</th><th>คิว</th><th>รอบแรก</th><th class="r">เที่ยว</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table>
    <p class="dnote">เวลาทำงาน M3 06.30 – 15.30 น. · เที่ยวตามคิว: STC-03 ศิริราช 3 เที่ยว/วัน · ตารางอาจเปลี่ยนเมื่อมีการลาหรือรับรถแทน ดูข้อมูลล่าสุดในแอพ</p>
    ${dSign(["พนักงานขับรถ", "ผู้จัดการ"])}${dFoot(1, 1)}`;
@@ -173,12 +174,12 @@ function docCert(days, ws, e, shifts, ch) {
   let nWork = 0, nOff = 0, ot = 0;
   const rows = days.map((d) => {
     const sh = S[d], w = W[d], vid = sh?.vehicle_id || w?.vehicle_id, c = vid ? vcode(vid) : "";
-    const st = w?.status, off = st === "off" || st === "leave";
+    const st = w?.status, off = st === "off" || st === "holiday" || st === "leave";
     if (sh?.clock_in || st === "work") nWork++; else if (off) nOff++;
     ot += Number(sh?.ot_hours || 0);
     const amt = ch.filter((x) => x.vehicle_id === vid && x.receipt_date === d).map((x) => fmt(x.total));
-    const note = [st === "off" ? "หยุด" : st === "leave" ? "ลา" + (w.leave_type ? " (" + esc(w.leave_type) + ")" : "") : "", (w?.note || "").includes("แทน") ? `ขับแทน ${c}` : c && homeV && c !== homeV ? `ขับ ${c}` : "", st === "standby" && !c ? "สำรอง" : "", sh?.ot_hours ? `OT ${sh.ot_hours} ชม.` : "", esc(sh?.note || "")].filter(Boolean).join(" · ");
-    return `<tr class="${off ? "offr" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${off && !sh?.clock_in ? `<b class="offt">${st === "off" ? "หยุด" : "ลา"}</b>` : hmBkk(sh?.clock_in)}</td><td>${hmBkk(sh?.clock_out)}</td><td class="r">${sh?.odo_start ?? ""}</td><td class="r">${sh?.odo_end ?? ""}</td><td class="r">${sh?.soc_start != null ? sh.soc_start + "%" : ""}</td><td class="r">${sh?.soc_end != null ? sh.soc_end + "%" : ""}</td><td class="r">${amt.join(" + ")}</td><td class="nt">${note}</td></tr>`;
+    const note = [st === "off" ? "หยุด" : st === "holiday" ? "H วันหยุดนักขัตฤกษ์" : st === "leave" ? "ลา" + (w.leave_type ? " (" + esc(w.leave_type) + ")" : "") : "", (w?.note || "").includes("แทน") ? `ขับแทน ${c}` : c && homeV && c !== homeV ? `ขับ ${c}` : "", st === "standby" && !c ? "สำรอง" : "", sh?.ot_hours ? `OT ${sh.ot_hours} ชม.` : "", esc(sh?.note || "")].filter(Boolean).join(" · ");
+    return `<tr class="${off ? "offr" : ""}"><td class="c">${dObj(d).getDate()}</td><td>${off && !sh?.clock_in ? `<b class="offt">${st === "off" ? "หยุด" : st === "holiday" ? "H" : "ลา"}</b>` : hmBkk(sh?.clock_in)}</td><td>${hmBkk(sh?.clock_out)}</td><td class="r">${sh?.odo_start ?? ""}</td><td class="r">${sh?.odo_end ?? ""}</td><td class="r">${sh?.soc_start != null ? sh.soc_start + "%" : ""}</td><td class="r">${sh?.soc_end != null ? sh.soc_end + "%" : ""}</td><td class="r">${amt.join(" + ")}</td><td class="nt">${note}</td></tr>`;
   }).join("");
   const kmTot = shifts.reduce((s, x) => s + (x.odo_end != null && x.odo_start != null ? Math.max(0, x.odo_end - x.odo_start) : 0), 0);
   const p = (pdfMonth.getMonth() + 11) % 12;

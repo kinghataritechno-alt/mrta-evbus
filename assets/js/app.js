@@ -358,7 +358,7 @@ async function homeDriver() {
       </div></section>`;
   } else {
     const st = ME.schedule?.status;
-    h += `<h2>วันนี้</h2><div class="empty"><b>${st === "off" ? "วันหยุดของคุณ" : st === "leave" ? "วันลา" : st === "standby" ? "วันนี้คุณเป็นคนขับสำรอง" : "วันนี้ยังไม่มีรถที่ได้รับมอบหมาย"}</b>${st === "standby" ? "พร้อมรับรถแทนเมื่อมีคนขับลาหรือขาด" : "ดูตารางงานของคุณได้ที่เมนูตารางงาน"}</div>`;
+    h += `<h2>วันนี้</h2><div class="empty"><b>${st === "off" ? "วันหยุดของคุณ" : st === "holiday" ? "วันหยุดนักขัตฤกษ์ (H)" : st === "leave" ? "วันลา" : st === "standby" ? "วันนี้คุณเป็นคนขับสำรอง" : "วันนี้ยังไม่มีรถที่ได้รับมอบหมาย"}</b>${st === "standby" ? "พร้อมรับรถแทนเมื่อมีคนขับลาหรือขาด" : "ดูตารางงานของคุณได้ที่เมนูตารางงาน"}</div>`;
     if (["relief", "spare"].includes(ME.employee?.kind)) {
       const cl = await q(sb.rpc("claimable_today"));
       h += `<h2>รับรถแทน <small>รถที่คนขับประจำยังไม่เริ่มงาน</small></h2>` + (cl.length ? `<div class="list">${cl.map((c) => `<article class="bus" style="--c:${COLOR[c.code]}"><img src="${busImg(c.code)}" alt=""><div class="b"><div class="row1"><b>${c.code}</b><span class="plate num">${c.plate}</span></div><div class="sm">คนขับตามตาราง <b>${esc(c.driver_name || "ไม่มี")}</b></div><button class="btn" data-claim="${c.vehicle_id}" data-absent="${c.driver_id || ""}" data-name="${esc(c.driver_name || "")}" data-code="${c.code}">รับรถแทน</button></div></article>`).join("")}</div>` : `<div class="empty">ไม่มีรถที่ต้องรับแทนตอนนี้</div>`);
@@ -585,9 +585,9 @@ async function schedule() {
   if (isMgr()) return scheduleManager();
   const [a, b] = periodRange(schedMonth);
   const rows = await q(sb.from("work_schedules").select("*").eq("employee_id", ME.employee?.id || "00000000-0000-0000-0000-000000000000").gte("work_date", a).lte("work_date", b).order("work_date"));
-  const counts = { work: 0, off: 0, leave: 0, standby: 0 }; rows.forEach((r) => counts[r.status]++);
+  const counts = { work: 0, off: 0, holiday: 0, leave: 0, standby: 0 }; rows.forEach((r) => counts[r.status]++);
   main().innerHTML = `<div class="wk"><button id="mPrev" aria-label="รอบก่อน">‹</button><div>${periodLabel(schedMonth)}<small>${periodSpan(schedMonth)} · ${esc(ME.employee?.name || "")}</small></div><button id="mNext" aria-label="เดือนถัดไป">›</button></div>
-   <section class="sum"><div class="tile"><small>วันทำงาน</small><b class="num">${counts.work}</b><span>วัน</span></div><div class="tile"><small>วันหยุด/ลา</small><b class="num">${counts.off + counts.leave}</b><span>วัน</span></div><div class="tile"><small>สำรอง</small><b class="num">${counts.standby}</b><span>วัน</span></div></section>
+   <section class="sum"><div class="tile"><small>วันทำงาน</small><b class="num">${counts.work}</b><span>วัน</span></div><div class="tile"><small>วันหยุด/ลา</small><b class="num">${counts.off + counts.holiday + counts.leave}</b><span>วัน</span></div><div class="tile"><small>สำรอง</small><b class="num">${counts.standby}</b><span>วัน</span></div></section>
    <a class="btn block" href="#pdf" style="margin-top:12px">ดูตารางงานของฉันเป็น PDF</a>
    <h2>รายวัน</h2><div class="list">${rows.length ? rows.map(dayRow).join("") : `<div class="empty"><b>ยังไม่มีตารางรอบนี้</b>ผู้จัดการยังไม่ได้จัดตาราง</div>`}</div>`;
   $("mPrev").onclick = () => { schedMonth.setMonth(schedMonth.getMonth() - 1); schedule(); };
@@ -595,7 +595,7 @@ async function schedule() {
 }
 function dayRow(r) {
   const x = dObj(r.work_date), v = vById(r.vehicle_id);
-  const st = { work: v ? `<b>${v.code}</b> · รอบแรก ${String(r.first_time || "").slice(0, 5)} ${esc(r.first_origin || "")}` : "ทำงาน", off: "วันหยุด", leave: `ลา${r.leave_type ? " · " + esc(r.leave_type) : ""}`, standby: "สำรอง (พร้อมรับรถแทน)" }[r.status];
+  const st = { work: v ? `<b>${v.code}</b> · รอบแรก ${String(r.first_time || "").slice(0, 5)} ${esc(r.first_origin || "")}` : "ทำงาน", off: "วันหยุด", holiday: "<b>H</b> · วันหยุดนักขัตฤกษ์", leave: `ลา${r.leave_type ? " · " + esc(r.leave_type) : ""}`, standby: "สำรอง (พร้อมรับรถแทน)" }[r.status];
   return `<div class="day ${x.getDay() % 6 === 0 ? "we" : ""} ${r.work_date === today() ? "today" : ""}" style="${v ? `border-left:4px solid ${COLOR[v.code]}` : ""}"><div class="d"><b class="num">${x.getDate()}</b><small>${DOW[x.getDay()]}</small></div><div class="sm">${st}${r.note ? `<em class="sub2">${esc(r.note.includes("แทน") ? "ขับแทน" : r.note)}</em>` : ""}</div></div>`;
 }
 /* manager: week grid · drag a cell onto another (or tap one, then tap the other) to swap
@@ -612,13 +612,13 @@ async function scheduleWeek() {
   ]);
   const cell = (e, d) => rows.find((r) => r.employee_id === e.id && r.work_date === d);
   const lab = (r) => { if (!r) return ["–", "sw-none"]; const v = vById(r.vehicle_id);
-    return r.status === "work" ? [v ? v.code.replace("STC-", "") : "งาน", "sw-work"] : r.status === "off" ? ["หยุด", "sw-off"] : r.status === "leave" ? ["ลา", "sw-leave"] : ["สำรอง", "sw-sb"]; };
+    return r.status === "work" ? [v ? v.code.replace("STC-", "") : "งาน", "sw-work"] : r.status === "off" ? ["หยุด", "sw-off"] : r.status === "holiday" ? ["H", "sw-hol"] : r.status === "leave" ? ["ลา", "sw-leave"] : ["สำรอง", "sw-sb"]; };
   const t = today();
   main().innerHTML = `${schedModeBar()}<div class="wk"><button id="wPrev" aria-label="สัปดาห์ก่อน">‹</button><div>${bk(days[0])} – ${bk(days[6])}<small>ลากช่องไปวางบนอีกช่องเพื่อสลับ · หรือแตะช่องแรกแล้วแตะช่องที่สอง</small></div><button id="wNext" aria-label="สัปดาห์ถัดไป">›</button></div>
    <div class="swg" id="swg"><div class="swh"></div>${days.map((d) => { const x = dObj(d); return `<div class="swh ${x.getDay() % 6 === 0 ? "we" : ""} ${d === t ? "td" : ""}">${DOW[x.getDay()]}<b>${x.getDate()}</b></div>`; }).join("")}
    ${emps.map((e) => `<div class="swn"><b>${esc(e.full_name.split(" ")[0])}</b><small>${{ regular: "ประจำ", relief: "ขับแทน", spare: "สแปร์" }[e.kind] || ""}</small></div>${days.map((d) => { const r = cell(e, d), [l, c] = lab(r), v = r && vById(r.vehicle_id);
      return `<div class="swc ${c} ${d < t ? "past" : ""}" data-e="${e.id}" data-d="${d}" style="${r?.status === "work" && v ? `--c:${COLOR[v.code]}` : ""}" title="${esc(r?.note || "")}">${l}${r?.note && /แทน|สลับ/.test(r.note) ? "<i>•</i>" : ""}</div>`; }).join("")}`).join("")}</div>
-   <p class="sm" style="margin:8px 0 0">ตัวเลข = รถ STC-0x · • = ขับแทน/สลับ · <b>สลับวันหยุด</b>: ลากช่อง "หยุด" ไปวางบนวันทำงานของคนเดียวกัน · <b>สลับงานสองคน</b>: ลากในวันเดียวกัน · วันที่ผ่านมาแล้วสลับไม่ได้</p>
+   <p class="sm" style="margin:8px 0 0">ตัวเลข = รถ STC-0x · H = วันหยุดนักขัตฤกษ์ · • = ขับแทน/สลับ · <b>สลับวันหยุด</b>: ลากช่อง "หยุด" ไปวางบนวันทำงานของคนเดียวกัน · <b>สลับงานสองคน</b>: ลากในวันเดียวกัน · วันที่ผ่านมาแล้วสลับไม่ได้</p>
    <div id="swBar" class="notice" style="margin-top:8px" hidden></div>
    <a class="btn block" href="#queue" style="margin-top:10px">🚌 ปรับตารางเดินรถ (คิวรถ) ตามช่วงวันที่</a>
    <a class="btn block" href="#pdf" style="margin-top:8px">ตารางงานประจำรอบ PDF · รวม / แยกรายคน</a>`;
@@ -691,7 +691,7 @@ async function scheduleManager() {
 function editSched(emp, row, after) {
   const s = $("sheet");
   s.innerHTML = `<div class="in"><div class="sh"><b>${esc(emp.full_name)} · ${bk(schedDay)}</b><button class="lnk" id="shX">ปิด</button></div>
-   <div class="grid"><div class="fld"><label for="eSt">สถานะ</label><select id="eSt">${[["work", "ทำงาน"], ["off", "วันหยุด"], ["leave", "ลา"], ["standby", "สำรอง"]].map(([k, l]) => `<option value="${k}" ${row?.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+   <div class="grid"><div class="fld"><label for="eSt">สถานะ</label><select id="eSt">${[["work", "ทำงาน"], ["off", "วันหยุด"], ["holiday", "วันหยุดนักขัตฤกษ์ (H)"], ["leave", "ลา"], ["standby", "สำรอง"]].map(([k, l]) => `<option value="${k}" ${row?.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
    <div class="fld"><label for="eV">รถ</label><select id="eV"><option value="">–</option>${VEH.map((v) => `<option value="${v.id}" ${row?.vehicle_id === v.id ? "selected" : ""}>${v.code}</option>`).join("")}</select></div>
    <div class="fld"><label for="eLt">ประเภทการลา</label><select id="eLt"><option value="">–</option>${["ลาป่วย", "ลากิจ", "ลาพักร้อน", "ลาไม่รับค่าจ้าง", "อื่น ๆ"].map((x) => `<option ${row?.leave_type === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
    <div class="fld"><label for="eT">รอบแรก</label><input id="eT" type="time" value="${String(row?.first_time || "").slice(0, 5)}"></div>

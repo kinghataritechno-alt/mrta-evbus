@@ -67,7 +67,7 @@
       const late = past.filter((w) => { const h = shOf(w.work_date); return h && w.first_time && minsOf(bkHM(h.clock_in)) > minsOf(String(w.first_time).slice(0, 5)); }).length;
       let min = 0, km = 0; H.forEach((h) => { if (h.clock_in && h.clock_out) min += (new Date(h.clock_out) - new Date(h.clock_in)) / 6e4; if (h.odo_start != null && h.odo_end != null && h.odo_end >= h.odo_start) km += h.odo_end - h.odo_start; });
       return { e, plan: work.length, due: past.length, came: came.size, miss, late,
-        off: S.filter((w) => w.status === "off").length, leave: S.filter((w) => w.status === "leave").length, standby: S.filter((w) => w.status === "standby").length,
+        off: S.filter((w) => w.status === "off" || w.status === "holiday").length, leave: S.filter((w) => w.status === "leave").length, standby: S.filter((w) => w.status === "standby").length,
         cover: work.filter((w) => /แทน|สลับ/.test(w.note || "")).length, min, km, noOut: H.filter((h) => h.clock_in && !h.clock_out && h.work_date < tdy).length };
     });
   }
