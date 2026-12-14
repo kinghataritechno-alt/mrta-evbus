@@ -78,8 +78,9 @@ async function dayLine(v, logs, btn) {
     ]);
     const d = dObj(TRIP.date), dd = `${d.getDate()}/${d.getMonth() + 1}/${String((d.getFullYear() + 543) % 100).padStart(2, "0")}`;
     const L = [...logs].sort((a, b) => String(a.scheduled_time).localeCompare(String(b.scheduled_time)));
-    const r2 = L.some(isSirirajTrip) || v.route_code === "R2";
-    const route = r2 ? "เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช" : "เส้นทางสถานีศูนย์วัฒนธรรม - สถานี รฟม.";
+    const R2N = "เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช", R1N = "เส้นทางสถานีศูนย์วัฒนธรรม - สถานี รฟม.";
+    const hasR2 = L.some(isSirirajTrip), hasR1 = L.some((l) => !isSirirajTrip(l)), mixed = hasR2 && hasR1;
+    const route = mixed ? `${R2N} และ${R1N}` : hasR2 || (!hasR1 && v.route_code === "R2") ? R2N : R1N;
     const out = [`📆 ${dd}`, "", `📋 สรุปการเดินรถ${route}`, `🚌 ${v.code}${VPLATE[v.code] ? " ทะเบียน " + VPLATE[v.code] : ""}`];
     let tot = 0, run = 0;
     L.forEach((l) => {
@@ -87,7 +88,7 @@ async function dayLine(v, logs, btn) {
       out.push("", `${hm} น.`);
       if (l.status === "cancelled") { out.push(`งดเดินรถ${l.note ? " · " + l.note : ""}`); return; }
       run++;
-      out.push(`รอบรับ ออก ${l.origin}`);
+      out.push(`รอบรับ ออก ${l.origin}${mixed ? ` (${isSirirajTrip(l) ? R2N : R1N})` : ""}`);
       const up = rows.filter((x) => x.board > 0), dn = rows.filter((x) => x.alight > 0), n = up.reduce((a, x) => a + x.board, 0); tot += n;
       if (!rows.length) out.push("ยังไม่ได้บันทึกจำนวนผู้โดยสาร");
       else if (!n) out.push("ไม่มีผู้โดยสาร");
