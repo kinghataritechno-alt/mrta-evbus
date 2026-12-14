@@ -316,6 +316,12 @@
     .db .hb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11.5px}.db .hb .l{width:190px;flex-shrink:0;color:#1d1b2e;line-height:1.3}.db .hb .t{flex:1;background:#f1eef8;border-radius:4px;height:16px;position:relative}
     .db .hb .t i{display:block;height:100%;border-radius:4px;background:#4a2c8c}.db .hb .t i.o{background:#f07c1f}.db .hb .v{width:86px;text-align:right;font-weight:600;color:#4a2c8c}
     .db .sb{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:4px 0 2px}.db .sb div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden}
+    .db .d7{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+    .db .d7 .dt{border:1.5px solid #e3def0;border-radius:6px;padding:8px 6px 7px;text-align:center;background:#fff}
+    .db .d7 .dt.we{background:#f7f5fc}.db .d7 .dt.top{background:#4a2c8c;border-color:#f07c1f}.db .d7 .dt.top span,.db .d7 .dt.top small{color:#d9cff5}.db .d7 .dt.top b{color:#fff}.db .d7 .dt.top u.up{color:#f07c1f}
+    .db .d7 span{display:block;font-size:11px;color:#6b6880}.db .d7 b{display:block;font-size:25px;font-weight:700;color:#4a2c8c;line-height:1.2;margin-top:2px}.db .d7 small{display:block;font-size:9.5px;color:#8a879b}
+    .db .d7 i{display:block;height:5px;background:#f1eef8;border-radius:3px;margin:6px 4px 4px;overflow:hidden}.db .d7 i em{display:block;height:100%;background:#f07c1f}
+    .db .d7 u{display:block;text-decoration:none;font-size:11px;font-weight:700}.db .d7 u.up{color:#2b7a3d}.db .d7 u.dn{color:#b0263b}
     .db .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.db .two .hb .l{width:118px}.db .two .hb .v{width:78px}.db .kt b.s{font-size:16px;line-height:1.35;padding-top:4px}.db .note{font-size:10.5px;color:#6b6880;margin-top:6px}
   </style>`;
   const nv = (x) => (typeof x === "number" ? x : 0), f0 = (v) => (v || 0).toLocaleString("th-TH"), f1 = (v) => (Math.round(v * 10) / 10).toLocaleString("th-TH");
@@ -395,7 +401,11 @@
     }
     if (b && pg.sums && pg.sums.length >= 10) {
       const dw = pg.sums.slice(3, 10).map(([l, v]) => [l.replace(/^เฉลี่ยวัน/, ""), nv(v[v.length - 1])]);
-      b += `<div class="pn"><h4>ผู้ใช้บริการเฉลี่ยต่อวัน ตามวันในสัปดาห์ (รวม)</h4>${cols(dw.map((x) => x[1]), dw.map((x) => x[0]), dw.map((x) => /เสาร์|อาทิตย์/.test(x[0])), 120)}</div>`;
+      // ช่องตัวเลข 7 ช่อง (ผู้จัดการเลือก 14 ธ.ค. 2569): ตัวเลขเฉลี่ย + แถบเทียบ + ส่วนต่างจากค่าเฉลี่ยทั้งสัปดาห์
+      const vs = dw.map((x) => x[1]), mx = Math.max(1, ...vs), mean = vs.reduce((a, c) => a + c, 0) / (vs.length || 1), top = vs.indexOf(Math.max(...vs));
+      b += `<div class="pn"><h4>ผู้ใช้บริการเฉลี่ยต่อวัน ตามวันในสัปดาห์ (รวม)</h4><div class="d7">${dw.map(([l, v], i) => { const pc = mean ? Math.round(((v - mean) / mean) * 100) : 0, we = /เสาร์|อาทิตย์/.test(l);
+        return `<div class="dt${i === top ? " top" : we ? " we" : ""}"><span>${esc(l)}</span><b>${f0(v)}</b><small>คน/วัน</small><i><em style="width:${(v / mx) * 100}%"></em></i><u class="${pc >= 0 ? "up" : "dn"}">${pc > 0 ? "+" : pc < 0 ? "−" : "±"}${Math.abs(pc)}%</u></div>`; }).join("")}</div>
+        <div class="note">เทียบกับค่าเฉลี่ยทั้งสัปดาห์ ${f0(Math.round(mean))} คน/วัน · ช่องสีเข้ม = วันที่คนขึ้นมากที่สุด · พื้นอ่อน = เสาร์–อาทิตย์</div></div>`;
     }
     return b ? DCSS + `<div class="db">${b}</div>` : "";
   }
