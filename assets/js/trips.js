@@ -57,11 +57,62 @@ async function tripPage() {
        <div class="d"><b class="num">${t.time}</b><small>เที่ยว ${t.no}</small></div>
        <div class="sm">${esc(t.origin)}${!l && logOf(t) && pax(logOf(t)) ? `<em class="sub2">ยังไม่ถ่ายรูปรับออก · ขึ้น ${pax(logOf(t)).b} ลง ${pax(logOf(t)).a}</em>` : ""}${l ? `<em class="sub2">${l.status === "cancelled" ? "ยกเลิก" : `รายงาน ${bkkHM(l.taken_at)} น.${late ? " · ช้า" : ""}${pax(l) ? ` · ขึ้น ${pax(l).b} ลง ${pax(l).a}` : ""}`}</em>` : i === nextIdx ? `<em class="sub2">เที่ยวถัดไป · แตะเพื่อถ่ายรูปรายงาน</em>` : ""}</div></button>`; }).join("")}
    ${extra.map((l) => `<div class="day"><div class="d"><b class="num">${String(l.scheduled_time).slice(0, 5)}</b><small>เพิ่ม</small></div><div class="sm">${esc(l.origin)}<em class="sub2">รายงาน ${bkkHM(l.taken_at)} น. ${esc(l.note || "")}</em></div></div>`).join("")}</div>
+   ${logs.length ? `<button class="btn block pri" id="tDayLine" style="margin-top:14px">📋 สรุปรายงานประจำวัน · ส่ง LINE</button>` : ""}
    ${isMgr() || role() === "CUSTOMER" ? `<a class="btn block" href="#tripreport" style="margin-top:14px">รายงานรอบเดินรถประจำเดือน</a>` : ""}`;
   if (isMgr() || role() === "CUSTOMER") { const g = document.querySelector("#main .grid"); if (g) g.insertAdjacentHTML("afterend", `<button class="btn pri block" id="tDay" style="margin-top:10px">📄 รายงานการเดินรถและผู้โดยสารประจำวัน (PDF) · ดู / แชร์</button>`); if ($("tDay")) $("tDay").onclick = () => dayTripPdf(TRIP.date); }
   main().querySelectorAll("[data-tv]").forEach((b) => (b.onclick = () => { TRIP.vid = b.dataset.tv; tripPage(); }));
   if ($("tDate")) $("tDate").onchange = (e) => { if (e.target.value) { TRIP.date = e.target.value; tripPage(); } };
   main().querySelectorAll("[data-trip]").forEach((b) => (b.onclick = () => tripSheet(v, qq, plan[+b.dataset.trip], done(plan[+b.dataset.trip]) || null)));
+  if ($("tDayLine")) $("tDayLine").onclick = (e) => dayLine(v, logs, e.currentTarget);
+}
+
+/* สรุปรายงานประจำวันของรถ 1 คัน (ข้อความส่งกลุ่ม LINE) — ตามแบบที่พนักงานขับรถใช้ (ตัวอย่าง STC-03 13/12/69) · 14 ธ.ค. 2569
+   ใช้ข้อมูลจริง: เที่ยวที่บันทึก + จุดขึ้น/ลงที่บันทึก (ไม่มีการจับคู่ว่าใครขึ้นจุดไหนลงจุดไหน จึงแสดงยอดขึ้น/ลงแยกจุด) */
+async function dayLine(v, logs, btn) {
+  const t0 = btn.textContent; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> กำลังสรุป…`;
+  try {
+    const [st, sh, ws] = await Promise.all([
+      q(sb.from("trip_stops").select("trip_log_id,seq,stop,board,alight").eq("work_date", TRIP.date).eq("vehicle_id", v.id).order("seq")).catch(() => []),
+      q(sb.from("work_shifts").select("employee_id,clock_out").eq("work_date", TRIP.date).eq("vehicle_id", v.id)).catch(() => []),
+      q(sb.from("work_schedules").select("employee_id,status,vehicle_id").eq("work_date", TRIP.date).eq("vehicle_id", v.id).eq("status", "work")).catch(() => []),
+    ]);
+    const d = dObj(TRIP.date), dd = `${d.getDate()}/${d.getMonth() + 1}/${String((d.getFullYear() + 543) % 100).padStart(2, "0")}`;
+    const L = [...logs].sort((a, b) => String(a.scheduled_time).localeCompare(String(b.scheduled_time)));
+    const r2 = L.some(isSirirajTrip) || v.route_code === "R2";
+    const route = r2 ? "เส้นทาง MRT อิสรภาพ - โรงพยาบาลศิริราช" : "เส้นทางสถานีศูนย์วัฒนธรรม - สถานี รฟม.";
+    const out = [`📆 ${dd}`, "", `📋 สรุปการเดินรถ${route}`, `🚌 ${v.code}${VPLATE[v.code] ? " ทะเบียน " + VPLATE[v.code] : ""}`];
+    let tot = 0, run = 0;
+    L.forEach((l) => {
+      const hm = String(l.scheduled_time || "").slice(0, 5).replace(":", "."), rows = st.filter((x) => x.trip_log_id === l.id);
+      out.push("", `${hm} น.`);
+      if (l.status === "cancelled") { out.push(`งดเดินรถ${l.note ? " · " + l.note : ""}`); return; }
+      run++;
+      out.push(`รอบรับ ออก ${l.origin}`);
+      const up = rows.filter((x) => x.board > 0), dn = rows.filter((x) => x.alight > 0), n = up.reduce((a, x) => a + x.board, 0); tot += n;
+      if (!rows.length) out.push("ยังไม่ได้บันทึกจำนวนผู้โดยสาร");
+      else if (!n) out.push("ไม่มีผู้โดยสาร");
+      else {
+        out.push(`มีผู้โดยสารขึ้น ${n} คน`);
+        const agg = (xs, k) => { const m = new Map(); xs.forEach((x) => m.set(x.stop, (m.get(x.stop) || 0) + x[k])); return [...m]; };
+        agg(up, "board").forEach(([n2, c]) => out.push(`• ขึ้นจาก ${n2} ${c} คน`));
+        agg(dn, "alight").forEach(([n2, c]) => out.push(`• ลงที่ ${n2} ${c} คน`));
+      }
+    });
+    out.push("", `รวมผู้โดยสารขึ้นทั้งวัน ${tot} คน · ${run} เที่ยว`);
+    const off = sh.map((x) => x.clock_out).filter(Boolean).sort().pop();
+    if (off) out.push(`${bkkHM(off).replace(":", ".")} น. จึงเดินทางกลับลานจอดรถ รฟม.`);
+    const ids = ws.map((w) => w.employee_id), nm = ids.length ? await q(sb.from("employees").select("id,full_name").in("id", ids)).catch(() => []) : [];
+    const who = ids.map((id) => (nm.find((x) => x.id === id) || {}).full_name || (ME.employee?.id === id ? ME.employee.name : "")).filter(Boolean);
+    if (who.length) out.push(`พนักงานขับรถ ${who.join(", ")}`);
+    const text = out.join("\n");
+    const s = $("sheet");
+    s.innerHTML = `<div class="in"><div class="sh"><b>สรุปรายงานประจำวัน · ${v.code}</b><button class="lnk" id="shX">ปิด</button></div>
+      <pre class="sm" style="white-space:pre-wrap;background:rgba(255,255,255,.06);border-radius:10px;padding:10px;margin:0 0 10px;font-family:inherit">${esc(text)}</pre>
+      <div style="display:grid;gap:8px">${lineBtn(text)}<button class="btn block" id="dCopy">คัดลอกข้อความ</button></div>
+      <p class="sm" style="margin:10px 0 0">ข้อความสร้างจากเที่ยวและจำนวนผู้โดยสารที่บันทึกในแอป — ถ้าเที่ยวไหนยังไม่บันทึกผู้โดยสาร ให้บันทึกก่อนแล้วกดสรุปใหม่</p></div>`;
+    s.hidden = false; $("shX").onclick = () => (s.hidden = true); $("dCopy").onclick = () => copyText(text);
+  } catch (e) { toast("สรุปไม่สำเร็จ: " + errMsg(e)); }
+  finally { btn.disabled = false; btn.textContent = t0; }
 }
 
 function lineText(v, qq, t, note) {
