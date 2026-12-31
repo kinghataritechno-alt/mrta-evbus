@@ -717,8 +717,72 @@ window.loadQueuePatterns = loadQueuePatterns;
 
 /* ===== ปรับตารางเดินรถตามช่วงวันที่ (manager) =====
    bus + date range + which current queue(s) to replace + trips (from a base queue: cut / add / change time) → set_queue_range */
-let QA = { vid: null, a: null, b: null, base: null, trips: null, rep: null };
+let QA = { mode: "day", day: null, vid: null, a: null, b: null, base: null, trips: null, rep: null };
+/* ---------- วิ่ง / จอด รายวัน (ผู้จัดการ 31 ธ.ค. 2569) · RPC set_bus_day ---------- */
+const qaModeBar = () => `<div class="swseg" style="margin-top:12px"><button id="qmDay" class="${QA.mode !== "range" ? "on" : ""}">วิ่ง / จอด รายวัน</button><button id="qmRange" class="${QA.mode === "range" ? "on" : ""}">ปรับเวลา/เที่ยว ตามช่วงวันที่</button></div>`;
+const bindQaMode = () => { $("qmDay").onclick = () => { QA.mode = "day"; queuePage(); }; $("qmRange").onclick = () => { QA.mode = "range"; queuePage(); }; };
+async function busDayPage() {
+  if (!QA.day || QA.day < today()) QA.day = today();
+  const d = QA.day, x = dObj(d), hol = x.getDay() % 6 === 0 || !!(typeof HOLIDAYS !== "undefined" && HOLIDAYS[d]);
+  const [vq, ws, emps, logs] = await Promise.all([
+    q(sb.from("vehicle_queue").select("vehicle_id,queue_code,first_time,first_origin,planned_trips").eq("work_date", d)),
+    q(sb.from("work_schedules").select("employee_id,status,vehicle_id,queue_code").eq("work_date", d)),
+    q(sb.from("employees").select("id,full_name,kind,code").in("kind", ["regular", "relief", "spare"]).order("code")),
+    tl(sb.from("trip_logs").select("vehicle_id").eq("work_date", d)).catch(() => []),
+  ]);
+  const nm = (id) => (emps.find((e) => e.id === id) || {}).full_name || "";
+  const cards = VEH.map((v) => {
+    const r = vq.find((z) => z.vehicle_id === v.id), w = ws.find((z) => z.vehicle_id === v.id && z.status === "work"), nl = logs.filter((l) => l.vehicle_id === v.id).length;
+    const dup = r && vq.some((z) => z.vehicle_id !== v.id && z.queue_code === r.queue_code);
+    return `<section class="card bd-c ${r ? "run" : "park"}" style="--c:${COLOR[v.code] || "#1a64ff"}"><div class="row1"><b>${v.code}</b><span class="bd-st">${r ? "วิ่ง" : "จอด"}</span></div>
+      <p class="sm" style="margin:4px 0 0">${r ? `คิว <b>${esc(r.queue_code)}</b> · ${r.planned_trips || "?"} เที่ยว · รอบแรก ${String(r.first_time || "").slice(0, 5)} ${esc(r.first_origin || "")}${dup ? ` <span class="bd-w">คิวซ้ำ</span>` : ""}` : "ไม่มีรอบวิ่ง"}</p>
+      <p class="sm" style="margin:2px 0 8px">คนขับ: ${w ? esc(nm(w.employee_id)) : r ? `<span class="bd-w">ยังไม่มีคนขับ</span>` : "–"}${nl ? ` · บันทึกแล้ว ${nl} รอบ` : ""}</p>
+      <div class="bd-act">${r ? `<button class="btn sm" data-run="${v.id}">เปลี่ยนคิว</button><button class="btn sm" data-park="${v.id}" ${nl ? "disabled title=\"มีการบันทึกรอบแล้ว\"" : ""}>จอด</button>` : `<button class="btn sm pri" data-run="${v.id}">ให้วิ่ง</button>`}</div></section>`;
+  }).join("");
+  main().innerHTML = `${qaModeBar()}<div class="wk"><button id="bdPrev" aria-label="วันก่อน" ${d <= today() ? "disabled" : ""}>‹</button><div>${bkLong ? bkLong(d) : bk(d)}<small>${hol ? "วันหยุด · ปกติใช้คิว สว/สร/สศ" : "วันทำการ"} · เลือกได้ตั้งแต่วันนี้</small></div><button id="bdNext" aria-label="วันถัดไป">›</button></div>
+    <div class="fld"><label for="bdDate">วันที่</label><input type="date" id="bdDate" min="${today()}" value="${d}"></div>
+    <div class="bd-grid">${cards}</div>
+    <p class="sm" style="margin-top:10px">จอด = ลบคิวของรถวันนั้น คนขับที่จัดไว้กับรถคันนั้นเป็น "สำรอง" · ให้วิ่ง/เปลี่ยนคิว = คนขับของรถคันนั้นใช้คิวใหม่ ถ้ายังไม่มีคนขับเลือกจากคนที่ว่างได้ · ระบบแสดงผลให้ตรวจก่อนบันทึกทุกครั้ง</p>`;
+  bindQaMode();
+  const go = (n) => { const t = dObj(QA.day); t.setDate(t.getDate() + n); QA.day = iso(t) < today() ? today() : iso(t); busDayPage(); };
+  $("bdPrev").onclick = () => go(-1); $("bdNext").onclick = () => go(1);
+  $("bdDate").onchange = (e) => { if (e.target.value) { QA.day = e.target.value; busDayPage(); } };
+  const free = emps.filter((e) => { const w = ws.find((z) => z.employee_id === e.id); return !w || w.status === "standby"; });
+  main().querySelectorAll("[data-park]").forEach((b) => (b.onclick = () => busDaySheet(b.dataset.park, null, null)));
+  main().querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => {
+    const v = VEH.find((z) => z.id === b.dataset.run), r = vq.find((z) => z.vehicle_id === v.id), hasDrv = ws.some((z) => z.vehicle_id === v.id && z.status === "work");
+    const codes = Object.keys(TRIP_PAT).sort((p, q2) => (hol ? -1 : 1) * ((/^ส/.test(p) ? 1 : 0) - (/^ส/.test(q2) ? 1 : 0)) || p.localeCompare(q2, "th"));
+    const s = $("sheet");
+    s.innerHTML = `<div class="in"><div class="sh"><b>${v.code} · ${bk(d)} · ${r ? "เปลี่ยนคิว" : "ให้วิ่ง"}</b><button class="lnk" id="shX">ปิด</button></div>
+      <div class="fld"><label for="bdQ">คิว</label><select id="bdQ">${codes.map((c, i, A) => `<option ${(r ? r.queue_code === c : c === (A.find((k) => !vq.some((z) => z.queue_code === k)) || A[0])) ? "selected" : ""} value="${esc(c)}">${esc(c)} · ${tripsOf(c).length} เที่ยว · ${tripsOf(c)[0] ? tripsOf(c)[0].time + " " + esc(tripsOf(c)[0].origin) : ""}${vq.some((z) => z.queue_code === c && z.vehicle_id !== v.id) ? " (มีคันอื่นใช้แล้ว)" : ""}</option>`).join("")}</select></div>
+      ${hasDrv ? "" : `<div class="fld"><label for="bdD">คนขับ (คนที่ว่างวันนั้น)</label><select id="bdD"><option value="">– ยังไม่กำหนด –</option>${free.map((e) => `<option value="${e.id}">${esc(e.full_name)}</option>`).join("")}</select></div>`}
+      <button class="btn pri block" id="bdChk" style="margin-top:10px">ตรวจก่อนบันทึก</button></div>`;
+    s.hidden = false; $("shX").onclick = () => (s.hidden = true);
+    $("bdChk").onclick = () => busDaySheet(v.id, $("bdQ").value, $("bdD") ? $("bdD").value || null : null);
+  }));
+}
+async function busDaySheet(vid, queue, driver) {
+  const v = VEH.find((z) => z.id === vid), s = $("sheet"), args = { p_date: QA.day, p_vehicle: vid, p_queue: queue, p_driver: driver };
+  s.innerHTML = `<div class="in"><p class="sm"><span class="spin"></span> กำลังตรวจ…</p></div>`; s.hidden = false;
+  try {
+    const { data: r, error } = await sb.rpc("set_bus_day", { ...args, p_dry: true }); if (error) throw error;
+    const lines = r.action === "park"
+      ? [`<b>${r.bus}</b> จอด${r.from ? ` (เลิกใช้คิว ${esc(r.from)})` : ""}`, r.driver ? `${esc(r.driver)} → สำรอง` : "ไม่มีคนขับที่ต้องย้าย"]
+      : [`<b>${r.bus}</b> วิ่งคิว <b>${esc(r.to)}</b>${r.from && r.from !== r.to ? ` (เดิม ${esc(r.from)})` : r.from ? "" : " (เดิมจอด)"}`, `${r.trips} เที่ยว · รอบแรก ${r.first} ${esc(r.origin || "")}`, r.driver ? `คนขับ: ${esc(r.driver)}` : "ยังไม่มีคนขับ"];
+    s.innerHTML = `<div class="in"><div class="sh"><b>ยืนยัน · ${bk(QA.day)}</b><button class="lnk" id="shX">ปิด</button></div>
+      <div class="bd-sum">${lines.map((l) => `<p>${l}</p>`).join("")}</div>
+      ${(r.warn || []).map((w) => `<p class="notice" style="margin-top:8px">⚠️ ${esc(w)}</p>`).join("")}
+      <p class="err" id="bdErr" hidden></p><button class="btn pri block" id="bdOk" style="margin-top:10px">บันทึก</button></div>`;
+    $("shX").onclick = () => (s.hidden = true);
+    $("bdOk").onclick = async (e) => { e.currentTarget.disabled = true;
+      const { error: er } = await sb.rpc("set_bus_day", { ...args, p_dry: false });
+      if (er) { $("bdErr").textContent = errMsg(er); $("bdErr").hidden = false; e.currentTarget.disabled = false; return; }
+      s.hidden = true; toast("บันทึกแล้ว"); busDayPage(); };
+  } catch (e) { s.innerHTML = `<div class="in"><div class="sh"><b>${v ? v.code : ""}</b><button class="lnk" id="shX">ปิด</button></div><p class="err">${esc(errMsg(e))}</p></div>`; $("shX").onclick = () => (s.hidden = true); }
+}
+
 async function queuePage() {
+  if (QA.mode !== "range") return busDayPage();
   if (!QA.vid) { const v = VEH.find((x) => x.code === "STC-02") || VEH[0]; QA.vid = v && v.id; }
   if (!QA.a || QA.a < today()) QA.a = today();
   if (!QA.b || QA.b < QA.a) { const x = dObj(QA.a); x.setDate(x.getDate() + 6); QA.b = iso(x); }
@@ -732,7 +796,7 @@ async function queuePage() {
   const daysTxt = (l) => l.length > 6 ? `${bk(l[0])} – ${bk(l[l.length - 1])}` : l.map((d) => `${DOW[dObj(d).getDay()]} ${dObj(d).getDate()}`).join(", ");
   const baseL = tripsOf(QA.base).map((t) => t.time), cur = QA.trips.map((x) => x.t), cut = baseL.filter((t) => !cur.includes(t)), add = cur.filter((t) => !baseL.includes(t));
   const OPT = [["C", "ศูนย์วัฒนธรรมฯ"], ["R", "สถานี รฟม."], ["HQ", "รฟม. สนญ."], ["MRT", "MRT อิสรภาพ"]];
-  main().innerHTML = `<p class="sm" style="margin:12px 0 0">เปลี่ยนคิวของรถ หรือ ตัด/เพิ่ม/เปลี่ยนเวลาเที่ยว ตามช่วงวันที่ · มีผลกับรายงานรอบเดินรถ, Manager Agent และหน้าคนขับ · วันที่ผ่านมาแล้วไม่เปลี่ยน</p>
+  main().innerHTML = `${qaModeBar()}<p class="sm" style="margin:12px 0 0">เปลี่ยนคิวของรถ หรือ ตัด/เพิ่ม/เปลี่ยนเวลาเที่ยว ตามช่วงวันที่ · มีผลกับรายงานรอบเดินรถ, Manager Agent และหน้าคนขับ · วันที่ผ่านมาแล้วไม่เปลี่ยน</p>
    <h2>1. รถ และช่วงวันที่</h2>
    <div class="qa-bus">${VEH.map((v) => `<button data-v="${v.id}" class="${v.id === QA.vid ? "on" : ""}" style="--c:${COLOR[v.code] || "#1a64ff"}">${v.code}</button>`).join("")}</div>
    <div class="grid" style="margin-top:8px"><div class="fld"><label for="qaA">วันเริ่มต้น</label><input id="qaA" type="date" min="${today()}" value="${QA.a}"></div><div class="fld"><label for="qaB">วันสุดท้าย</label><input id="qaB" type="date" min="${QA.a}" value="${QA.b}"></div></div>
@@ -746,7 +810,7 @@ async function queuePage() {
    <p class="notice" style="margin-top:10px">${QA.trips.length} เที่ยว · รอบแรก ${QA.trips[0] ? QA.trips[0].t : "–"}${cut.length ? ` · <b>ตัด</b> ${cut.join(", ")}` : ""}${add.length ? ` · <b>เพิ่ม/เปลี่ยนเป็น</b> ${add.join(", ")}` : ""}${!cut.length && !add.length ? ` · เหมือนคิว ${esc(QA.base)}` : ""}</p>
    <p class="err" id="qaErr" hidden></p>
    <button class="btn pri block" id="qaGo" ${nDays ? "" : "disabled"}>ตรวจก่อนบันทึก (${nDays} วัน)</button>`;
-  const re = () => queuePage();
+  const re = () => queuePage(); bindQaMode();
   main().querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { QA.vid = b.dataset.v; QA.rep = null; QA.base = null; re(); }));
   $("qaA").onchange = (e) => { QA.a = e.target.value || today(); re(); };
   $("qaB").onchange = (e) => { QA.b = e.target.value; re(); };

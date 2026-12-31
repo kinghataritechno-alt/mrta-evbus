@@ -618,3 +618,11 @@ table.trm tr.tr-tot td{border-top:2px solid var(--line);background:rgba(31,194,2
 
 /* ตารางเข้าปฏิบัติงาน PDF: H พื้นเหลืองให้นับง่าย · ขับแทนเปลี่ยนเป็นสีฟ้า (31 ธ.ค. 2569) */
 .doc .dlg td.h,.doc .dlg td.lc.h{background:#ffd60a;color:#000;font-weight:800}.doc .dlg td.cv{background:#cfe8ff}
+
+/* วิ่ง / จอด รายวัน */
+.bd-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.bd-c{border-left:5px solid var(--c)}.bd-c.park{opacity:.85}.bd-c .row1{display:flex;justify-content:space-between;align-items:center}
+.bd-st{font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:999px;background:rgba(63,167,37,.18);color:#7be05c}.bd-c.park .bd-st{background:rgba(140,150,175,.18);color:var(--muted)}
+.bd-w{color:var(--warn);font-weight:700}.bd-act{display:flex;gap:8px}.bd-act .btn{flex:1}
+@media (max-width:620px){.bd-grid{grid-template-columns:1fr}}
+.bd-sum{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}.bd-sum p{margin:4px 0}
