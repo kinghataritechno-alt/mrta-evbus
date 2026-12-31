@@ -136,13 +136,13 @@ function sheetCode(r, e) {
 function docSheet(days, ws, emps) {
   const TH1 = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
   const grid = emps.map((e) => days.map((d) => { const r = ws.find((x) => x.employee_id === e.id && x.work_date === d); return { v: sheetCode(r, e), sub: !!(r && r.status === "work" && (r.note || "").includes("แทน")) }; }));
-  const rows = emps.map((e, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(e.full_name)}${e.kind === "spare" ? " (สแปร์)" : ""}</td>${grid[i].map((c) => `<td class="${c.v === "O" ? "o" : c.sub ? "cv" : ["S", "P", "V", "AB", "ลา"].includes(c.v) ? "lv" : ""}">${c.v}</td>`).join("")}</tr>`).join("");
+  const rows = emps.map((e, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(e.full_name)}${e.kind === "spare" ? " (สแปร์)" : ""}</td>${grid[i].map((c) => `<td class="${c.v === "O" ? "o" : c.v === "H" ? "h" : c.sub ? "cv" : ["S", "P", "V", "AB", "ลา"].includes(c.v) ? "lv" : ""}">${c.v}</td>`).join("")}</tr>`).join("");
   const cnt = (f) => days.map((_, j) => `<td>${grid.filter((g) => f(g[j].v)).length}</td>`).join("");
   const leg = [["M3", "", "เวลาทำงาน 06.30 - 15.30 น.", (v) => v === "M3"], ["O", "o", "วันหยุดประจำสัปดาห์", (v) => v === "O"], ["H", "h", "วันหยุดนักขัตฤกษ์", (v) => v === "H"], ["AB", "t", "ลาไม่รับค่าจ้าง", (v) => v === "AB"], ["V", "t", "ลาพักร้อน", (v) => v === "V"], ["S", "t", "ลาป่วย (มีใบรับรองแพทย์)", (v) => v === "S"], ["P", "t", "ลากิจ", (v) => v === "P"]];
   return `${dHead("ตารางเข้าปฏิบัติงานโครงการ รถบัสไฟฟ้า MRT " + periodLabel(pdfMonth), "MRTA Shuttle Bus · " + periodSpan(pdfMonth))}
    <table class="dlg"><thead><tr><th rowspan="2" style="width:30px">ลำดับ</th><th rowspan="2" class="nm">ชื่อ-นามสกุล</th>${days.map((d) => `<th>${dObj(d).getDate()}</th>`).join("")}</tr><tr>${days.map((d) => `<th class="${isWE(d) ? "we" : ""}">${TH1[dObj(d).getDay()]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
    <table class="dlg" style="margin-top:10px"><tbody>${leg.map(([k, c, t, f]) => `<tr><td class="lc ${c}" style="width:30px">${k}</td><td class="nm">${t}</td>${cnt(f)}</tr>`).join("")}<tr class="tot"><td></td><td class="nm">รวม</td>${cnt((v) => v !== "")}</tr></tbody></table>
-   <p class="dnote">ช่องสีเหลือง = ขับแทนวันหยุดคนขับประจำ · สำรองของพนักงานขับแทนลงเป็น M3 · สแปร์ลงงานเมื่อมีคนลา · วันลาตามที่ผู้จัดการบันทึกในแอพ</p>
+   <p class="dnote">ช่องสีเหลือง H = วันหยุดนักขัตฤกษ์ · ช่องสีฟ้า = ขับแทนวันหยุดคนขับประจำ · สำรองของพนักงานขับแทนลงเป็น M3 · สแปร์ลงงานเมื่อมีคนลา · วันลาตามที่ผู้จัดการบันทึกในแอพ</p>
    ${dSign(["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้อนุมัติ"])}${dFoot(1, 1)}`;
 }
 

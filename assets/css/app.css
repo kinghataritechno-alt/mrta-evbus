@@ -615,3 +615,6 @@ table.trm tr.tr-tot td{border-top:2px solid var(--line);background:rgba(31,194,2
 
 /* วันหยุดนักขัตฤกษ์ (H) ในตารางงาน */
 .swc.sw-hol{background:rgba(255,214,10,.16);color:#ffd60a;font-weight:800;letter-spacing:.5px}
+
+/* ตารางเข้าปฏิบัติงาน PDF: H พื้นเหลืองให้นับง่าย · ขับแทนเปลี่ยนเป็นสีฟ้า (31 ธ.ค. 2569) */
+.doc .dlg td.h{background:#ffd60a;color:#000;font-weight:800}.doc .dlg td.cv{background:#cfe8ff}
